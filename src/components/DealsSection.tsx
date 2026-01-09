@@ -1,5 +1,7 @@
 import { motion } from "framer-motion";
 import { Star, Heart, Zap } from "lucide-react";
+import { toast } from "sonner";
+import { useState } from "react";
 
 interface Product {
   id: string;
@@ -119,12 +121,25 @@ const DealsSection = () => {
 };
 
 const ProductCard = ({ product, index }: { product: Product; index: number }) => {
+  const [isWishlisted, setIsWishlisted] = useState(false);
+
+  const handleWishlist = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsWishlisted(!isWishlisted);
+    toast.success(isWishlisted ? "Removed from wishlist" : "Added to wishlist!");
+  };
+
+  const handleProductClick = () => {
+    toast.info(`Viewing ${product.name}`);
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.05 }}
-      className="group relative bg-card rounded-xl overflow-hidden border border-border hover:border-primary/30 transition-all tarbo-shadow hover:shadow-tarbo-lg"
+      onClick={handleProductClick}
+      className="group relative bg-card rounded-xl overflow-hidden border border-border hover:border-primary/30 transition-all tarbo-shadow hover:shadow-tarbo-lg cursor-pointer"
     >
       {/* Discount Badge */}
       <div className="absolute top-2 left-2 z-10 px-2 py-1 rounded-md tarbo-gradient text-primary-foreground text-xs font-bold">
@@ -132,8 +147,11 @@ const ProductCard = ({ product, index }: { product: Product; index: number }) =>
       </div>
 
       {/* Wishlist Button */}
-      <button className="absolute top-2 right-2 z-10 p-1.5 rounded-full bg-card/80 backdrop-blur-sm hover:bg-card transition-colors">
-        <Heart className="h-4 w-4 text-muted-foreground hover:text-destructive transition-colors" />
+      <button 
+        onClick={handleWishlist}
+        className="absolute top-2 right-2 z-10 p-1.5 rounded-full bg-card/80 backdrop-blur-sm hover:bg-card transition-colors"
+      >
+        <Heart className={`h-4 w-4 transition-colors ${isWishlisted ? "fill-destructive text-destructive" : "text-muted-foreground hover:text-destructive"}`} />
       </button>
 
       {/* Image */}

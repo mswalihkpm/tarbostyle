@@ -1,4 +1,5 @@
 import { Shirt, Watch, Baby, Footprints } from "lucide-react";
+import { toast } from "sonner";
 
 const categories = [
   { id: "mens", name: "Mens", icon: Shirt, color: "from-emerald-500 to-emerald-700" },
@@ -8,6 +9,14 @@ const categories = [
 ];
 
 const CategoryNav = () => {
+  const handleCategoryClick = (categoryName: string, categoryId: string) => {
+    const element = document.getElementById(categoryId);
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth" });
+    }
+    toast.success(`Browsing ${categoryName} collection`);
+  };
+
   return (
     <nav className="bg-card border-b border-border">
       <div className="container mx-auto">
@@ -16,16 +25,16 @@ const CategoryNav = () => {
           {categories.map((category) => {
             const Icon = category.icon;
             return (
-              <a
+              <button
                 key={category.id}
-                href={`#${category.id}`}
+                onClick={() => handleCategoryClick(category.name, category.id)}
                 className="flex flex-col items-center gap-2 group cursor-pointer"
               >
                 <div className={`p-3 rounded-xl bg-gradient-to-br ${category.color} group-hover:scale-110 transition-transform duration-300 shadow-tarbo`}>
                   <Icon className="h-6 w-6 text-white" />
                 </div>
                 <span className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">{category.name}</span>
-              </a>
+              </button>
             );
           })}
         </div>
@@ -36,16 +45,16 @@ const CategoryNav = () => {
             {categories.map((category) => {
               const Icon = category.icon;
               return (
-                <a
+                <button
                   key={category.id}
-                  href={`#${category.id}`}
+                  onClick={() => handleCategoryClick(category.name, category.id)}
                   className="flex flex-col items-center gap-1.5 group"
                 >
                   <div className={`p-2.5 rounded-lg bg-gradient-to-br ${category.color} group-active:scale-95 transition-transform shadow-tarbo`}>
                     <Icon className="h-5 w-5 text-white" />
                   </div>
                   <span className="text-xs font-medium text-foreground">{category.name}</span>
-                </a>
+                </button>
               );
             })}
           </div>

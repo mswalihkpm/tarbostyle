@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { toast } from "sonner";
 import heroMens from "@/assets/hero-mens-fashion.jpg";
 import heroKids from "@/assets/hero-kids-fashion.jpg";
 import heroAccessories from "@/assets/hero-accessories.jpg";
@@ -13,7 +14,7 @@ const banners = [
     title: "Premium Men's Collection",
     subtitle: "Up to 60% Off",
     cta: "Shop Now",
-    link: "#mens",
+    category: "mens",
   },
   {
     id: 2,
@@ -21,7 +22,7 @@ const banners = [
     title: "Kids Fashion Fest",
     subtitle: "Starting ₹299",
     cta: "Explore",
-    link: "#kids",
+    category: "kids",
   },
   {
     id: 3,
@@ -29,7 +30,7 @@ const banners = [
     title: "Luxury Accessories",
     subtitle: "Watches, Wallets & More",
     cta: "View Collection",
-    link: "#accessories",
+    category: "accessories",
   },
   {
     id: 4,
@@ -37,7 +38,7 @@ const banners = [
     title: "Step into Style",
     subtitle: "Premium Footwear",
     cta: "Shop Footwear",
-    link: "#footwear",
+    category: "footwear",
   },
 ];
 
@@ -57,6 +58,14 @@ const HeroBanner = () => {
 
   const goToNext = () => {
     setCurrentIndex((prev) => (prev + 1) % banners.length);
+  };
+
+  const handleShopClick = (category: string, title: string) => {
+    const element = document.getElementById(category);
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth" });
+    }
+    toast.success(`Exploring ${title}`);
   };
 
   return (
@@ -92,12 +101,12 @@ const HeroBanner = () => {
                   <p className="text-xl lg:text-2xl text-primary font-semibold">
                     {banners[currentIndex].subtitle}
                   </p>
-                  <a
-                    href={banners[currentIndex].link}
+                  <button
+                    onClick={() => handleShopClick(banners[currentIndex].category, banners[currentIndex].title)}
                     className="inline-flex items-center px-8 py-3 rounded-xl tarbo-gradient text-primary-foreground font-semibold hover:opacity-90 transition-opacity tarbo-shadow-glow"
                   >
                     {banners[currentIndex].cta}
-                  </a>
+                  </button>
                 </motion.div>
               </div>
             </div>
@@ -156,12 +165,12 @@ const HeroBanner = () => {
               <p className="text-primary font-semibold mb-2">
                 {banners[currentIndex].subtitle}
               </p>
-              <a
-                href={banners[currentIndex].link}
+              <button
+                onClick={() => handleShopClick(banners[currentIndex].category, banners[currentIndex].title)}
                 className="inline-flex items-center px-5 py-2 rounded-lg tarbo-gradient text-primary-foreground text-sm font-semibold"
               >
                 {banners[currentIndex].cta}
-              </a>
+              </button>
             </div>
           </motion.div>
         </AnimatePresence>

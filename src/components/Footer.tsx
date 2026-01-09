@@ -1,20 +1,26 @@
+import { Link } from "react-router-dom";
 import { Phone, Mail, MapPin, Instagram } from "lucide-react";
+import { toast } from "sonner";
 import tarboLogo from "@/assets/tarbo-logo.png";
 
 const Footer = () => {
+  const handleLinkClick = (linkName: string) => {
+    toast.info(`${linkName} page coming soon!`);
+  };
+
   return (
     <footer className="bg-card border-t border-border pb-20 md:pb-0">
       <div className="container mx-auto px-4 py-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Brand */}
           <div className="space-y-4">
-            <div className="flex items-center gap-2">
+            <Link to="/" className="flex items-center gap-2">
               <img src={tarboLogo} alt="TARBO STYLE" className="h-12 w-auto" />
               <div>
                 <h3 className="font-display text-xl font-bold text-foreground">TARBO</h3>
                 <span className="text-xs font-medium text-primary">STYLE</span>
               </div>
-            </div>
+            </Link>
             <p className="text-sm text-muted-foreground">
               Premium fashion destination for Men, Kids, Accessories, and Footwear. 
               Shop the latest styles with confidence.
@@ -27,9 +33,12 @@ const Footer = () => {
             <ul className="space-y-2">
               {["Mens Fashion", "Kids Collection", "Accessories", "Footwear", "New Arrivals", "Best Sellers"].map((link) => (
                 <li key={link}>
-                  <a href="#" className="text-sm text-muted-foreground hover:text-primary transition-colors">
+                  <button 
+                    onClick={() => handleLinkClick(link)}
+                    className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                  >
                     {link}
-                  </a>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -41,9 +50,12 @@ const Footer = () => {
             <ul className="space-y-2">
               {["Track Order", "Shipping Policy", "Cancellation", "FAQ", "Privacy Policy", "Terms & Conditions"].map((link) => (
                 <li key={link}>
-                  <a href="#" className="text-sm text-muted-foreground hover:text-primary transition-colors">
+                  <button 
+                    onClick={() => handleLinkClick(link)}
+                    className="text-sm text-muted-foreground hover:text-primary transition-colors"
+                  >
                     {link}
-                  </a>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -57,6 +69,7 @@ const Footer = () => {
                 <a 
                   href="tel:9744942515" 
                   className="flex items-center gap-3 text-sm text-muted-foreground hover:text-primary transition-colors"
+                  onClick={() => toast.success("Calling TARBO STYLE...")}
                 >
                   <Phone className="h-4 w-4" />
                   9744942515
@@ -66,6 +79,7 @@ const Footer = () => {
                 <a 
                   href="mailto:tarbo.style.12@gmail.com" 
                   className="flex items-center gap-3 text-sm text-muted-foreground hover:text-primary transition-colors"
+                  onClick={() => toast.success("Opening email...")}
                 >
                   <Mail className="h-4 w-4" />
                   tarbo.style.12@gmail.com
@@ -77,6 +91,7 @@ const Footer = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-3 text-sm text-muted-foreground hover:text-primary transition-colors"
+                  onClick={() => toast.success("Opening Instagram...")}
                 >
                   <Instagram className="h-4 w-4" />
                   @_tarbo_style
