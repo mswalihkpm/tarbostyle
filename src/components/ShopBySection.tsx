@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { toast } from "sonner";
 
 interface ShopItem {
   id: string;
@@ -59,6 +60,10 @@ const shopItems: ShopItem[] = [
 ];
 
 const ShopBySection = () => {
+  const handleItemClick = (itemName: string) => {
+    toast.success(`Browsing ${itemName}`);
+  };
+
   return (
     <section className="py-8 md:py-12 bg-background">
       <div className="container mx-auto px-4">
@@ -69,9 +74,9 @@ const ShopBySection = () => {
         {/* Desktop Grid */}
         <div className="hidden md:grid grid-cols-4 lg:grid-cols-8 gap-4">
           {shopItems.map((item, index) => (
-            <motion.a
+            <motion.button
               key={item.id}
-              href={`#${item.id}`}
+              onClick={() => handleItemClick(item.name)}
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: index * 0.05 }}
@@ -87,7 +92,7 @@ const ShopBySection = () => {
               <span className="text-xs lg:text-sm font-medium text-center text-foreground group-hover:text-primary transition-colors">
                 {item.name}
               </span>
-            </motion.a>
+            </motion.button>
           ))}
         </div>
 
@@ -95,9 +100,9 @@ const ShopBySection = () => {
         <div className="md:hidden overflow-x-auto scrollbar-hide -mx-4 px-4">
           <div className="flex gap-4 min-w-max">
             {shopItems.map((item, index) => (
-              <motion.a
+              <motion.button
                 key={item.id}
-                href={`#${item.id}`}
+                onClick={() => handleItemClick(item.name)}
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: index * 0.05 }}
@@ -113,7 +118,7 @@ const ShopBySection = () => {
                 <span className="text-xs font-medium text-center text-foreground whitespace-nowrap">
                   {item.name}
                 </span>
-              </motion.a>
+              </motion.button>
             ))}
           </div>
         </div>

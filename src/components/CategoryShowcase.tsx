@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { Shirt, Watch, Baby, Footprints, ArrowRight } from "lucide-react";
+import { toast } from "sonner";
 
 const showcaseItems = [
   {
@@ -37,6 +38,18 @@ const showcaseItems = [
 ];
 
 const CategoryShowcase = () => {
+  const handleCategoryClick = (categoryName: string, categoryId: string) => {
+    const element = document.getElementById(categoryId);
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth" });
+    }
+    toast.success(`Exploring ${categoryName}`);
+  };
+
+  const handleViewAll = () => {
+    toast.info("All categories page coming soon!");
+  };
+
   return (
     <section className="py-8 md:py-12 bg-background">
       <div className="container mx-auto px-4">
@@ -44,25 +57,26 @@ const CategoryShowcase = () => {
           <h2 className="text-xl md:text-2xl font-display font-bold text-foreground">
             Shop by Category
           </h2>
-          <a
-            href="#all-categories"
+          <button
+            onClick={handleViewAll}
             className="text-sm font-medium text-primary hover:underline flex items-center gap-1"
           >
             View All <ArrowRight className="h-4 w-4" />
-          </a>
+          </button>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
           {showcaseItems.map((item, index) => {
             const Icon = item.icon;
             return (
-              <motion.a
+              <motion.button
                 key={item.id}
-                href={`#${item.id}`}
+                id={item.id}
+                onClick={() => handleCategoryClick(item.name, item.id)}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.1 }}
-                className="group relative overflow-hidden rounded-2xl bg-card border border-border hover:border-primary/50 transition-all duration-300 tarbo-shadow hover:shadow-tarbo-lg"
+                className="group relative overflow-hidden rounded-2xl bg-card border border-border hover:border-primary/50 transition-all duration-300 tarbo-shadow hover:shadow-tarbo-lg text-left"
               >
                 <div className={`absolute inset-0 bg-gradient-to-br ${item.gradient} opacity-5 group-hover:opacity-10 transition-opacity`} />
                 
@@ -97,7 +111,7 @@ const CategoryShowcase = () => {
                 </div>
 
                 <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-primary to-tarbo-green-light transform scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />
-              </motion.a>
+              </motion.button>
             );
           })}
         </div>
