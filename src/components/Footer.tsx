@@ -48,7 +48,7 @@ const Footer = () => {
           <div>
             <h4 className="font-display font-semibold text-foreground mb-4">Customer Service</h4>
             <ul className="space-y-2">
-              {["Track Order", "Shipping Policy", "Cancellation", "FAQ", "Privacy Policy", "Terms & Conditions"].map((link) => (
+              {["FAQ", "Privacy Policy", "Terms & Conditions"].map((link) => (
                 <li key={link}>
                   <button 
                     onClick={() => handleLinkClick(link)}
@@ -114,7 +114,7 @@ const Footer = () => {
             <div className="flex items-center gap-4">
               <span className="text-xs text-muted-foreground">We Accept:</span>
               <div className="flex gap-2">
-                {["UPI", "Visa", "Mastercard", "COD"].map((method) => (
+                {["UPI", "Visa", "Mastercard"].map((method) => (
                   <span
                     key={method}
                     className="px-2 py-1 rounded bg-secondary text-xs font-medium text-secondary-foreground"

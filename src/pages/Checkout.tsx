@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
-import { MapPin, Plus, CreditCard, Smartphone, Banknote, Check, ArrowLeft } from "lucide-react";
+import { MapPin, Plus, CreditCard, Smartphone, Check, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useCart } from "@/hooks/useCart";
 import { useAuth } from "@/contexts/AuthContext";
@@ -29,7 +29,7 @@ const Checkout = () => {
 
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [selectedAddress, setSelectedAddress] = useState<string>("");
-  const [paymentMethod, setPaymentMethod] = useState<"upi" | "card" | "cod">("upi");
+  const [paymentMethod, setPaymentMethod] = useState<"upi" | "card">("upi");
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [showAddAddress, setShowAddAddress] = useState(false);
@@ -133,7 +133,7 @@ const Checkout = () => {
           total: total || cartTotal - discount + deliveryFee,
           coupon_code: couponCode || null,
           payment_method: paymentMethod,
-          payment_status: paymentMethod === "cod" ? "pending" : "completed",
+          payment_status: "completed",
           order_status: "placed",
         })
         .select()
@@ -401,27 +401,6 @@ const Checkout = () => {
                   <div>
                     <span className="font-medium">Credit / Debit Card</span>
                     <p className="text-sm text-muted-foreground">Visa, Mastercard, RuPay</p>
-                  </div>
-                </label>
-
-                <label
-                  className={`flex items-center gap-4 p-4 rounded-lg border cursor-pointer transition-colors ${
-                    paymentMethod === "cod"
-                      ? "border-primary bg-primary/5"
-                      : "border-border hover:border-primary/50"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="payment"
-                    value="cod"
-                    checked={paymentMethod === "cod"}
-                    onChange={() => setPaymentMethod("cod")}
-                  />
-                  <Banknote className="h-5 w-5 text-muted-foreground" />
-                  <div>
-                    <span className="font-medium">Cash on Delivery</span>
-                    <p className="text-sm text-muted-foreground">Pay when you receive</p>
                   </div>
                 </label>
               </div>
