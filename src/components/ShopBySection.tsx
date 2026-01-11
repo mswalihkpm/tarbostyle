@@ -40,12 +40,6 @@ const shopItems: ShopItem[] = [
     category: "mens",
   },
   {
-    id: "kurtas",
-    name: "Kurtas",
-    image: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=200&q=80",
-    category: "mens",
-  },
-  {
     id: "sunglasses",
     name: "Sunglasses",
     image: "https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=200&q=80",

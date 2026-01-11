@@ -6,10 +6,10 @@ const showcaseItems = [
   {
     id: "mens",
     name: "Mens Fashion",
-    description: "T-shirts, Shirts, Kurtas, Jeans & More",
+    description: "T-shirts, Shirts, Jeans & More",
     icon: Shirt,
     gradient: "from-emerald-600 to-emerald-800",
-    items: ["T-shirts", "Shirts", "Kurtas", "Jeans", "Trousers", "Trackpants"],
+    items: ["T-shirts", "Shirts", "Jeans", "Trousers", "Trackpants"],
   },
   {
     id: "kids",
