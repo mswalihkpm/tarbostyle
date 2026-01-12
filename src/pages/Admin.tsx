@@ -12,11 +12,13 @@ import {
   Trash2,
   Save,
   X,
-  ArrowLeft
+  ArrowLeft,
+  Image as ImageIcon
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import Header from "@/components/Header";
+import ImageUploader from "@/components/admin/ImageUploader";
 
 interface Product {
   id: string;
@@ -27,6 +29,10 @@ interface Product {
   stock: number | null;
   is_active: boolean | null;
   category_id: string | null;
+  images: string[] | null;
+  description: string | null;
+  sizes: string[] | null;
+  colors: string[] | null;
 }
 
 interface Category {
@@ -87,6 +93,10 @@ const Admin = () => {
     brand: "",
     stock: 0,
     category_id: "",
+    images: [] as string[],
+    description: "",
+    sizes: "",
+    colors: "",
   });
 
   const [newCategory, setNewCategory] = useState({
@@ -119,7 +129,7 @@ const Admin = () => {
     setLoading(true);
     
     const [productsRes, categoriesRes, ordersRes, couponsRes] = await Promise.all([
-      supabase.from("products").select("id, name, price, discount_percent, brand, stock, is_active, category_id").order("created_at", { ascending: false }),
+      supabase.from("products").select("id, name, price, discount_percent, brand, stock, is_active, category_id, images, description, sizes, colors").order("created_at", { ascending: false }),
       supabase.from("categories").select("*").order("sort_order"),
       supabase.from("orders").select("id, created_at, total, order_status, payment_status, payment_method").order("created_at", { ascending: false }),
       supabase.from("coupons").select("*").order("created_at", { ascending: false }),
@@ -139,6 +149,9 @@ const Admin = () => {
       return;
     }
 
+    const sizesArray = newProduct.sizes ? newProduct.sizes.split(",").map(s => s.trim()).filter(Boolean) : [];
+    const colorsArray = newProduct.colors ? newProduct.colors.split(",").map(c => c.trim()).filter(Boolean) : [];
+
     const { error } = await supabase.from("products").insert({
       name: newProduct.name,
       price: newProduct.price,
@@ -147,6 +160,10 @@ const Admin = () => {
       stock: newProduct.stock || 0,
       category_id: newProduct.category_id || null,
       is_active: true,
+      images: newProduct.images,
+      description: newProduct.description || null,
+      sizes: sizesArray,
+      colors: colorsArray,
     });
 
     if (error) {
@@ -156,7 +173,7 @@ const Admin = () => {
 
     toast.success("Product added");
     setShowAddProduct(false);
-    setNewProduct({ name: "", price: 0, discount_percent: 0, brand: "", stock: 0, category_id: "" });
+    setNewProduct({ name: "", price: 0, discount_percent: 0, brand: "", stock: 0, category_id: "", images: [], description: "", sizes: "", colors: "" });
     fetchData();
   };
 
@@ -173,6 +190,10 @@ const Admin = () => {
         stock: editingProduct.stock,
         is_active: editingProduct.is_active,
         category_id: editingProduct.category_id,
+        images: editingProduct.images,
+        description: editingProduct.description,
+        sizes: editingProduct.sizes,
+        colors: editingProduct.colors,
       })
       .eq("id", editingProduct.id);
 
@@ -446,6 +467,13 @@ const Admin = () => {
                     className="bg-card rounded-xl border border-border p-4 space-y-3"
                   >
                     <h3 className="font-semibold">Add New Product</h3>
+                    
+                    {/* Image Uploader */}
+                    <ImageUploader
+                      images={newProduct.images}
+                      onImagesChange={(images) => setNewProduct({ ...newProduct, images })}
+                    />
+                    
                     <div className="grid md:grid-cols-2 gap-3">
                       <input
                         type="text"
@@ -492,7 +520,27 @@ const Admin = () => {
                           <option key={cat.id} value={cat.id}>{cat.name}</option>
                         ))}
                       </select>
+                      <input
+                        type="text"
+                        placeholder="Sizes (comma separated, e.g., S, M, L, XL)"
+                        value={newProduct.sizes}
+                        onChange={(e) => setNewProduct({ ...newProduct, sizes: e.target.value })}
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Colors (comma separated, e.g., Red, Blue, Black)"
+                        value={newProduct.colors}
+                        onChange={(e) => setNewProduct({ ...newProduct, colors: e.target.value })}
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                      />
                     </div>
+                    <textarea
+                      placeholder="Product Description"
+                      value={newProduct.description}
+                      onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })}
+                      className="w-full px-3 py-2 bg-secondary rounded-lg border border-border min-h-[80px]"
+                    />
                     <div className="flex gap-2">
                       <button onClick={handleAddProduct} className="px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium">
                         <Save className="h-4 w-4 inline mr-1" />
@@ -511,6 +559,7 @@ const Admin = () => {
                     <table className="w-full">
                       <thead className="bg-secondary">
                         <tr>
+                          <th className="text-left p-3 text-sm font-medium">Image</th>
                           <th className="text-left p-3 text-sm font-medium">Name</th>
                           <th className="text-left p-3 text-sm font-medium">Price</th>
                           <th className="text-left p-3 text-sm font-medium">Discount</th>
@@ -522,6 +571,19 @@ const Admin = () => {
                       <tbody>
                         {products.map((product) => (
                           <tr key={product.id} className="border-t border-border">
+                            <td className="p-3">
+                              {product.images && product.images.length > 0 ? (
+                                <img 
+                                  src={product.images[0]} 
+                                  alt={product.name}
+                                  className="w-10 h-10 object-cover rounded"
+                                />
+                              ) : (
+                                <div className="w-10 h-10 bg-secondary rounded flex items-center justify-center">
+                                  <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                                </div>
+                              )}
+                            </td>
                             <td className="p-3 text-sm">{product.name}</td>
                             <td className="p-3 text-sm">₹{product.price}</td>
                             <td className="p-3 text-sm">{product.discount_percent || 0}%</td>
@@ -820,41 +882,104 @@ const Admin = () => {
 
         {/* Edit Modals */}
         {editingProduct && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="bg-card rounded-xl border border-border p-6 w-full max-w-md space-y-4"
+              className="bg-card rounded-xl border border-border p-6 w-full max-w-2xl space-y-4 my-8"
             >
               <h3 className="font-semibold text-lg">Edit Product</h3>
-              <input
-                type="text"
-                value={editingProduct.name}
-                onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
-                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
-                placeholder="Name"
+              
+              {/* Image Uploader */}
+              <ImageUploader
+                images={editingProduct.images || []}
+                onImagesChange={(images) => setEditingProduct({ ...editingProduct, images })}
               />
-              <input
-                type="number"
-                value={editingProduct.price}
-                onChange={(e) => setEditingProduct({ ...editingProduct, price: Number(e.target.value) })}
-                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
-                placeholder="Price"
+              
+              <div className="grid md:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  value={editingProduct.name}
+                  onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  placeholder="Name"
+                />
+                <input
+                  type="number"
+                  value={editingProduct.price}
+                  onChange={(e) => setEditingProduct({ ...editingProduct, price: Number(e.target.value) })}
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  placeholder="Price"
+                />
+                <input
+                  type="number"
+                  value={editingProduct.discount_percent || 0}
+                  onChange={(e) => setEditingProduct({ ...editingProduct, discount_percent: Number(e.target.value) })}
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  placeholder="Discount %"
+                />
+                <input
+                  type="text"
+                  value={editingProduct.brand || ""}
+                  onChange={(e) => setEditingProduct({ ...editingProduct, brand: e.target.value })}
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  placeholder="Brand"
+                />
+                <input
+                  type="number"
+                  value={editingProduct.stock || 0}
+                  onChange={(e) => setEditingProduct({ ...editingProduct, stock: Number(e.target.value) })}
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  placeholder="Stock"
+                />
+                <select
+                  value={editingProduct.category_id || ""}
+                  onChange={(e) => setEditingProduct({ ...editingProduct, category_id: e.target.value || null })}
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                >
+                  <option value="">Select Category</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>{cat.name}</option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={editingProduct.sizes?.join(", ") || ""}
+                  onChange={(e) => setEditingProduct({ 
+                    ...editingProduct, 
+                    sizes: e.target.value.split(",").map(s => s.trim()).filter(Boolean)
+                  })}
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  placeholder="Sizes (comma separated)"
+                />
+                <input
+                  type="text"
+                  value={editingProduct.colors?.join(", ") || ""}
+                  onChange={(e) => setEditingProduct({ 
+                    ...editingProduct, 
+                    colors: e.target.value.split(",").map(c => c.trim()).filter(Boolean)
+                  })}
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  placeholder="Colors (comma separated)"
+                />
+              </div>
+              <textarea
+                value={editingProduct.description || ""}
+                onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })}
+                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border min-h-[80px]"
+                placeholder="Product Description"
               />
-              <input
-                type="number"
-                value={editingProduct.discount_percent || 0}
-                onChange={(e) => setEditingProduct({ ...editingProduct, discount_percent: Number(e.target.value) })}
-                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
-                placeholder="Discount %"
-              />
-              <input
-                type="number"
-                value={editingProduct.stock || 0}
-                onChange={(e) => setEditingProduct({ ...editingProduct, stock: Number(e.target.value) })}
-                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
-                placeholder="Stock"
-              />
+              <div className="flex items-center gap-3">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={editingProduct.is_active ?? true}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, is_active: e.target.checked })}
+                    className="rounded"
+                  />
+                  <span className="text-sm">Active</span>
+                </label>
+              </div>
               <div className="flex gap-3">
                 <button onClick={handleUpdateProduct} className="flex-1 py-2 bg-primary text-primary-foreground rounded-lg font-medium">
                   Save Changes
