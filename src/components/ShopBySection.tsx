@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 interface ShopItem {
@@ -54,7 +55,10 @@ const shopItems: ShopItem[] = [
 ];
 
 const ShopBySection = () => {
-  const handleItemClick = (itemName: string) => {
+  const navigate = useNavigate();
+
+  const handleItemClick = (itemName: string, category: string) => {
+    navigate(`/products?category=${category}`);
     toast.success(`Browsing ${itemName}`);
   };
 
@@ -70,7 +74,7 @@ const ShopBySection = () => {
           {shopItems.map((item, index) => (
             <motion.button
               key={item.id}
-              onClick={() => handleItemClick(item.name)}
+              onClick={() => handleItemClick(item.name, item.category)}
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: index * 0.05 }}
@@ -96,7 +100,7 @@ const ShopBySection = () => {
             {shopItems.map((item, index) => (
               <motion.button
                 key={item.id}
-                onClick={() => handleItemClick(item.name)}
+                onClick={() => handleItemClick(item.name, item.category)}
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: index * 0.05 }}

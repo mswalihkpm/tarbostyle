@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 import { Shirt, Watch, Baby, Footprints, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 
@@ -38,16 +39,15 @@ const showcaseItems = [
 ];
 
 const CategoryShowcase = () => {
+  const navigate = useNavigate();
+
   const handleCategoryClick = (categoryName: string, categoryId: string) => {
-    const element = document.getElementById(categoryId);
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
-    }
+    navigate(`/products?category=${categoryId}`);
     toast.success(`Exploring ${categoryName}`);
   };
 
   const handleViewAll = () => {
-    toast.info("All categories page coming soon!");
+    navigate("/products");
   };
 
   return (
