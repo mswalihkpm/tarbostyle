@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
@@ -44,6 +45,7 @@ const banners = [
 
 const HeroBanner = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -61,10 +63,7 @@ const HeroBanner = () => {
   };
 
   const handleShopClick = (category: string, title: string) => {
-    const element = document.getElementById(category);
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
-    }
+    navigate(`/products?category=${category}`);
     toast.success(`Exploring ${title}`);
   };
 

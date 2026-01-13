@@ -1,4 +1,5 @@
 import { Shirt, Watch, Baby, Footprints } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 const categories = [
@@ -9,11 +10,10 @@ const categories = [
 ];
 
 const CategoryNav = () => {
+  const navigate = useNavigate();
+
   const handleCategoryClick = (categoryName: string, categoryId: string) => {
-    const element = document.getElementById(categoryId);
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
-    }
+    navigate(`/products?category=${categoryId}`);
     toast.success(`Browsing ${categoryName} collection`);
   };
 
