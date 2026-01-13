@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Search, ShoppingCart, User, Heart, Menu, X, LogOut } from "lucide-react";
+import { Search, ShoppingCart, User, Heart, Menu, X, LogOut, Settings } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -72,13 +72,20 @@ const Header = () => {
                 <span className="font-medium">Login</span>
               </Link>
             )}
-            <Link to="/products" className="relative p-2 rounded-lg hover:bg-secondary transition-colors">
+            <Link to="/wishlist" className="relative p-2 rounded-lg hover:bg-secondary transition-colors">
               <Heart className="h-5 w-5" />
-              <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center font-medium">{wishlistCount}</span>
+              {wishlistCount > 0 && (
+                <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center font-medium">{wishlistCount}</span>
+              )}
             </Link>
             <Link to="/cart" className="relative p-2 rounded-lg hover:bg-secondary transition-colors">
               <ShoppingCart className="h-5 w-5" />
-              <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center font-medium">{cartCount}</span>
+              {cartCount > 0 && (
+                <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center font-medium">{cartCount}</span>
+              )}
+            </Link>
+            <Link to="/settings" className="p-2 rounded-lg hover:bg-secondary transition-colors" title="Settings">
+              <Settings className="h-5 w-5" />
             </Link>
           </div>
         </div>
@@ -94,12 +101,20 @@ const Header = () => {
               <span className="font-display text-lg font-bold text-foreground">TARBO</span>
             </Link>
             <div className="flex items-center gap-1">
-              <Link to="/products" className="relative p-2 rounded-lg hover:bg-secondary transition-colors">
+              <Link to="/wishlist" className="relative p-2 rounded-lg hover:bg-secondary transition-colors">
                 <Heart className="h-5 w-5" />
+                {wishlistCount > 0 && (
+                  <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary text-primary-foreground text-[10px] flex items-center justify-center font-medium">{wishlistCount}</span>
+                )}
               </Link>
               <Link to="/cart" className="relative p-2 rounded-lg hover:bg-secondary transition-colors">
                 <ShoppingCart className="h-5 w-5" />
-                <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary text-primary-foreground text-[10px] flex items-center justify-center font-medium">{cartCount}</span>
+                {cartCount > 0 && (
+                  <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-primary text-primary-foreground text-[10px] flex items-center justify-center font-medium">{cartCount}</span>
+                )}
+              </Link>
+              <Link to="/settings" className="p-2 rounded-lg hover:bg-secondary transition-colors" title="Settings">
+                <Settings className="h-5 w-5" />
               </Link>
             </div>
           </div>
