@@ -1,11 +1,9 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Minus, Plus, Trash2, ShoppingBag, Tag, ArrowRight, Truck } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { Minus, Plus, Trash2, ShoppingBag, ArrowRight, Truck } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast } from "sonner";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import BottomNav from "@/components/BottomNav";
@@ -14,9 +12,6 @@ const Cart = () => {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
   const { cartItems, loading, updateQuantity, removeFromCart, cartTotal, refetch } = useCart();
-  const [couponCode, setCouponCode] = useState("");
-  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
-  const [applyingCoupon, setApplyingCoupon] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -24,76 +19,13 @@ const Cart = () => {
     }
   }, [user, authLoading, navigate]);
 
-  const handleApplyCoupon = async () => {
-    if (!couponCode.trim()) {
-      toast.error("Please enter a coupon code");
-      return;
-    }
-
-    setApplyingCoupon(true);
-
-    const { data: coupon, error } = await supabase
-      .from("coupons")
-      .select("*")
-      .eq("code", couponCode.toUpperCase())
-      .eq("is_active", true)
-      .maybeSingle();
-
-    if (error || !coupon) {
-      toast.error("Invalid coupon code");
-      setApplyingCoupon(false);
-      return;
-    }
-
-    // Check validity
-    const now = new Date();
-    if (coupon.valid_until && new Date(coupon.valid_until) < now) {
-      toast.error("This coupon has expired");
-      setApplyingCoupon(false);
-      return;
-    }
-
-    if (coupon.min_order_value && cartTotal < Number(coupon.min_order_value)) {
-      toast.error(`Minimum order value is ₹${coupon.min_order_value}`);
-      setApplyingCoupon(false);
-      return;
-    }
-
-    if (coupon.usage_limit && coupon.used_count >= coupon.usage_limit) {
-      toast.error("This coupon has reached its usage limit");
-      setApplyingCoupon(false);
-      return;
-    }
-
-    let discount = 0;
-    if (coupon.discount_type === "percent") {
-      discount = (cartTotal * Number(coupon.discount_value)) / 100;
-      if (coupon.max_discount) {
-        discount = Math.min(discount, Number(coupon.max_discount));
-      }
-    } else {
-      discount = Number(coupon.discount_value);
-    }
-
-    setAppliedCoupon({ code: coupon.code, discount });
-    toast.success(`Coupon applied! You save ₹${Math.round(discount)}`);
-    setApplyingCoupon(false);
-  };
-
-  const removeCoupon = () => {
-    setAppliedCoupon(null);
-    setCouponCode("");
-    toast.success("Coupon removed");
-  };
-
   const deliveryFee = cartTotal >= 499 ? 0 : 49;
-  const finalTotal = cartTotal - (appliedCoupon?.discount || 0) + deliveryFee;
+  const finalTotal = cartTotal + deliveryFee;
 
   const handleCheckout = () => {
     navigate("/checkout", {
       state: {
-        couponCode: appliedCoupon?.code,
-        discount: appliedCoupon?.discount || 0,
+        discount: 0,
         deliveryFee,
         total: finalTotal,
       },
@@ -232,54 +164,12 @@ const Cart = () => {
               <div className="bg-card rounded-xl border border-border p-6 sticky top-24">
                 <h2 className="text-lg font-semibold mb-4">Order Summary</h2>
 
-                {/* Coupon Input */}
-                <div className="mb-6">
-                  {appliedCoupon ? (
-                    <div className="flex items-center justify-between p-3 bg-primary/10 rounded-lg">
-                      <div className="flex items-center gap-2">
-                        <Tag className="h-4 w-4 text-primary" />
-                        <span className="font-medium text-primary">{appliedCoupon.code}</span>
-                      </div>
-                      <button
-                        onClick={removeCoupon}
-                        className="text-sm text-muted-foreground hover:text-destructive"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={couponCode}
-                        onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                        placeholder="Enter coupon code"
-                        className="flex-1 px-3 py-2 bg-secondary rounded-lg border-none outline-none focus:ring-2 focus:ring-primary text-sm"
-                      />
-                      <button
-                        onClick={handleApplyCoupon}
-                        disabled={applyingCoupon}
-                        className="px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium text-sm hover:bg-primary/90 transition-colors disabled:opacity-50"
-                      >
-                        {applyingCoupon ? "..." : "Apply"}
-                      </button>
-                    </div>
-                  )}
-                </div>
-
                 {/* Summary Items */}
                 <div className="space-y-3 text-sm">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Subtotal</span>
                     <span className="font-medium">₹{Math.round(cartTotal)}</span>
                   </div>
-
-                  {appliedCoupon && (
-                    <div className="flex justify-between text-primary">
-                      <span>Discount</span>
-                      <span>-₹{Math.round(appliedCoupon.discount)}</span>
-                    </div>
-                  )}
 
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Delivery</span>

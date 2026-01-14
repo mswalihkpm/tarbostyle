@@ -6,7 +6,7 @@ import {
   Package, 
   FolderTree, 
   ShoppingBag, 
-  Ticket,
+  Megaphone,
   Plus,
   Edit,
   Trash2,
@@ -52,14 +52,17 @@ interface Order {
   payment_method: string;
 }
 
-interface Coupon {
+interface Advertisement {
   id: string;
-  code: string;
-  discount_type: string;
-  discount_value: number;
+  title: string;
+  subtitle: string | null;
+  cta_text: string | null;
+  cta_link: string | null;
+  image_url: string | null;
+  gradient_from: string | null;
+  gradient_to: string | null;
+  sort_order: number | null;
   is_active: boolean | null;
-  min_order_value: number | null;
-  max_discount: number | null;
 }
 
 const ADMIN_USERNAME = "naeem";
@@ -70,21 +73,21 @@ const Admin = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [activeTab, setActiveTab] = useState<"products" | "categories" | "orders" | "coupons">("products");
+  const [activeTab, setActiveTab] = useState<"products" | "categories" | "orders" | "advertisements">("products");
   
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [advertisements, setAdvertisements] = useState<Advertisement[]>([]);
   const [loading, setLoading] = useState(false);
 
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-  const [editingCoupon, setEditingCoupon] = useState<Coupon | null>(null);
+  const [editingAd, setEditingAd] = useState<Advertisement | null>(null);
 
   const [showAddProduct, setShowAddProduct] = useState(false);
   const [showAddCategory, setShowAddCategory] = useState(false);
-  const [showAddCoupon, setShowAddCoupon] = useState(false);
+  const [showAddAd, setShowAddAd] = useState(false);
 
   const [newProduct, setNewProduct] = useState({
     name: "",
@@ -106,12 +109,15 @@ const Admin = () => {
     sort_order: 0,
   });
 
-  const [newCoupon, setNewCoupon] = useState({
-    code: "",
-    discount_type: "percentage",
-    discount_value: 0,
-    min_order_value: 0,
-    max_discount: 0,
+  const [newAd, setNewAd] = useState({
+    title: "",
+    subtitle: "",
+    cta_text: "Shop Now",
+    cta_link: "/products",
+    image_url: "",
+    gradient_from: "#059669",
+    gradient_to: "#10b981",
+    sort_order: 0,
   });
 
   const handleLogin = (e: React.FormEvent) => {
@@ -128,17 +134,17 @@ const Admin = () => {
   const fetchData = async () => {
     setLoading(true);
     
-    const [productsRes, categoriesRes, ordersRes, couponsRes] = await Promise.all([
+    const [productsRes, categoriesRes, ordersRes, adsRes] = await Promise.all([
       supabase.from("products").select("id, name, price, discount_percent, brand, stock, is_active, category_id, images, description, sizes, colors").order("created_at", { ascending: false }),
       supabase.from("categories").select("*").order("sort_order"),
       supabase.from("orders").select("id, created_at, total, order_status, payment_status, payment_method").order("created_at", { ascending: false }),
-      supabase.from("coupons").select("*").order("created_at", { ascending: false }),
+      supabase.from("advertisements").select("*").order("sort_order"),
     ]);
 
     if (productsRes.data) setProducts(productsRes.data);
     if (categoriesRes.data) setCategories(categoriesRes.data);
     if (ordersRes.data) setOrders(ordersRes.data);
-    if (couponsRes.data) setCoupons(couponsRes.data);
+    if (adsRes.data) setAdvertisements(adsRes.data);
     
     setLoading(false);
   };
@@ -167,7 +173,8 @@ const Admin = () => {
     });
 
     if (error) {
-      toast.error("Failed to add product");
+      console.error("Error adding product:", error);
+      toast.error("Failed to add product: " + error.message);
       return;
     }
 
@@ -231,7 +238,8 @@ const Admin = () => {
     });
 
     if (error) {
-      toast.error("Failed to add category");
+      console.error("Error adding category:", error);
+      toast.error("Failed to add category: " + error.message);
       return;
     }
 
@@ -289,54 +297,86 @@ const Admin = () => {
     fetchData();
   };
 
-  const handleAddCoupon = async () => {
-    if (!newCoupon.code || !newCoupon.discount_value) {
-      toast.error("Code and discount value are required");
+  const handleAddAdvertisement = async () => {
+    if (!newAd.title) {
+      toast.error("Title is required");
       return;
     }
 
-    const { error } = await supabase.from("coupons").insert({
-      code: newCoupon.code.toUpperCase(),
-      discount_type: newCoupon.discount_type,
-      discount_value: newCoupon.discount_value,
-      min_order_value: newCoupon.min_order_value || 0,
-      max_discount: newCoupon.max_discount || null,
+    const { error } = await supabase.from("advertisements").insert({
+      title: newAd.title,
+      subtitle: newAd.subtitle || null,
+      cta_text: newAd.cta_text || "Shop Now",
+      cta_link: newAd.cta_link || "/products",
+      image_url: newAd.image_url || null,
+      gradient_from: newAd.gradient_from || "#059669",
+      gradient_to: newAd.gradient_to || "#10b981",
+      sort_order: newAd.sort_order || 0,
       is_active: true,
     });
 
     if (error) {
-      toast.error("Failed to add coupon");
+      console.error("Error adding advertisement:", error);
+      toast.error("Failed to add advertisement: " + error.message);
       return;
     }
 
-    toast.success("Coupon added");
-    setShowAddCoupon(false);
-    setNewCoupon({ code: "", discount_type: "percentage", discount_value: 0, min_order_value: 0, max_discount: 0 });
+    toast.success("Advertisement added");
+    setShowAddAd(false);
+    setNewAd({ title: "", subtitle: "", cta_text: "Shop Now", cta_link: "/products", image_url: "", gradient_from: "#059669", gradient_to: "#10b981", sort_order: 0 });
     fetchData();
   };
 
-  const handleToggleCoupon = async (coupon: Coupon) => {
+  const handleUpdateAdvertisement = async () => {
+    if (!editingAd) return;
+
     const { error } = await supabase
-      .from("coupons")
-      .update({ is_active: !coupon.is_active })
-      .eq("id", coupon.id);
+      .from("advertisements")
+      .update({
+        title: editingAd.title,
+        subtitle: editingAd.subtitle,
+        cta_text: editingAd.cta_text,
+        cta_link: editingAd.cta_link,
+        image_url: editingAd.image_url,
+        gradient_from: editingAd.gradient_from,
+        gradient_to: editingAd.gradient_to,
+        sort_order: editingAd.sort_order,
+        is_active: editingAd.is_active,
+      })
+      .eq("id", editingAd.id);
 
     if (error) {
-      toast.error("Failed to update coupon");
+      toast.error("Failed to update advertisement");
       return;
     }
 
-    toast.success(`Coupon ${coupon.is_active ? "deactivated" : "activated"}`);
+    toast.success("Advertisement updated");
+    setEditingAd(null);
     fetchData();
   };
 
-  const handleDeleteCoupon = async (id: string) => {
-    const { error } = await supabase.from("coupons").delete().eq("id", id);
+  const handleDeleteAdvertisement = async (id: string) => {
+    const { error } = await supabase.from("advertisements").delete().eq("id", id);
     if (error) {
-      toast.error("Failed to delete coupon");
+      toast.error("Failed to delete advertisement");
       return;
     }
-    toast.success("Coupon deleted");
+    toast.success("Advertisement deleted");
+    fetchData();
+  };
+
+  const handleToggleAdStatus = async (ad: Advertisement) => {
+    const { error } = await supabase
+      .from("advertisements")
+      .update({ is_active: !ad.is_active })
+      .eq("id", ad.id);
+
+    if (error) {
+      toast.error("Failed to update advertisement");
+      return;
+    }
+
+    toast.success(`Advertisement ${ad.is_active ? "deactivated" : "activated"}`);
     fetchData();
   };
 
@@ -421,7 +461,7 @@ const Admin = () => {
             { key: "products", label: "Products", icon: Package },
             { key: "categories", label: "Categories", icon: FolderTree },
             { key: "orders", label: "Orders", icon: ShoppingBag },
-            { key: "coupons", label: "Coupons", icon: Ticket },
+            { key: "advertisements", label: "Ads", icon: Megaphone },
           ].map((tab) => {
             const Icon = tab.icon;
             return (
@@ -765,68 +805,88 @@ const Admin = () => {
               </div>
             )}
 
-            {/* Coupons Tab */}
-            {activeTab === "coupons" && (
+            {/* Advertisements Tab */}
+            {activeTab === "advertisements" && (
               <div className="space-y-4">
                 <button
-                  onClick={() => setShowAddCoupon(true)}
+                  onClick={() => setShowAddAd(true)}
                   className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium"
                 >
                   <Plus className="h-4 w-4" />
-                  Add Coupon
+                  Add Advertisement
                 </button>
 
-                {showAddCoupon && (
+                {showAddAd && (
                   <motion.div
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="bg-card rounded-xl border border-border p-4 space-y-3"
                   >
-                    <h3 className="font-semibold">Add New Coupon</h3>
+                    <h3 className="font-semibold">Add New Advertisement</h3>
                     <div className="grid md:grid-cols-2 gap-3">
                       <input
                         type="text"
-                        placeholder="Coupon Code *"
-                        value={newCoupon.code}
-                        onChange={(e) => setNewCoupon({ ...newCoupon, code: e.target.value })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border uppercase"
-                      />
-                      <select
-                        value={newCoupon.discount_type}
-                        onChange={(e) => setNewCoupon({ ...newCoupon, discount_type: e.target.value })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
-                      >
-                        <option value="percentage">Percentage</option>
-                        <option value="fixed">Fixed Amount</option>
-                      </select>
-                      <input
-                        type="number"
-                        placeholder="Discount Value *"
-                        value={newCoupon.discount_value || ""}
-                        onChange={(e) => setNewCoupon({ ...newCoupon, discount_value: Number(e.target.value) })}
+                        placeholder="Title *"
+                        value={newAd.title}
+                        onChange={(e) => setNewAd({ ...newAd, title: e.target.value })}
                         className="px-3 py-2 bg-secondary rounded-lg border border-border"
                       />
                       <input
-                        type="number"
-                        placeholder="Min Order Value"
-                        value={newCoupon.min_order_value || ""}
-                        onChange={(e) => setNewCoupon({ ...newCoupon, min_order_value: Number(e.target.value) })}
+                        type="text"
+                        placeholder="Subtitle"
+                        value={newAd.subtitle}
+                        onChange={(e) => setNewAd({ ...newAd, subtitle: e.target.value })}
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                      />
+                      <input
+                        type="text"
+                        placeholder="CTA Text (e.g., Shop Now)"
+                        value={newAd.cta_text}
+                        onChange={(e) => setNewAd({ ...newAd, cta_text: e.target.value })}
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                      />
+                      <input
+                        type="text"
+                        placeholder="CTA Link (e.g., /products)"
+                        value={newAd.cta_link}
+                        onChange={(e) => setNewAd({ ...newAd, cta_link: e.target.value })}
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Image URL"
+                        value={newAd.image_url}
+                        onChange={(e) => setNewAd({ ...newAd, image_url: e.target.value })}
                         className="px-3 py-2 bg-secondary rounded-lg border border-border"
                       />
                       <input
                         type="number"
-                        placeholder="Max Discount"
-                        value={newCoupon.max_discount || ""}
-                        onChange={(e) => setNewCoupon({ ...newCoupon, max_discount: Number(e.target.value) })}
+                        placeholder="Sort Order"
+                        value={newAd.sort_order || ""}
+                        onChange={(e) => setNewAd({ ...newAd, sort_order: Number(e.target.value) })}
                         className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                      />
+                      <input
+                        type="color"
+                        value={newAd.gradient_from}
+                        onChange={(e) => setNewAd({ ...newAd, gradient_from: e.target.value })}
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border h-10"
+                        title="Gradient Start Color"
+                      />
+                      <input
+                        type="color"
+                        value={newAd.gradient_to}
+                        onChange={(e) => setNewAd({ ...newAd, gradient_to: e.target.value })}
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border h-10"
+                        title="Gradient End Color"
                       />
                     </div>
                     <div className="flex gap-2">
-                      <button onClick={handleAddCoupon} className="px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium">
+                      <button onClick={handleAddAdvertisement} className="px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium">
                         <Save className="h-4 w-4 inline mr-1" />
                         Save
                       </button>
-                      <button onClick={() => setShowAddCoupon(false)} className="px-4 py-2 border border-border rounded-lg">
+                      <button onClick={() => setShowAddAd(false)} className="px-4 py-2 border border-border rounded-lg">
                         <X className="h-4 w-4 inline mr-1" />
                         Cancel
                       </button>
@@ -839,35 +899,46 @@ const Admin = () => {
                     <table className="w-full">
                       <thead className="bg-secondary">
                         <tr>
-                          <th className="text-left p-3 text-sm font-medium">Code</th>
-                          <th className="text-left p-3 text-sm font-medium">Type</th>
-                          <th className="text-left p-3 text-sm font-medium">Value</th>
-                          <th className="text-left p-3 text-sm font-medium">Min Order</th>
+                          <th className="text-left p-3 text-sm font-medium">Title</th>
+                          <th className="text-left p-3 text-sm font-medium">CTA</th>
+                          <th className="text-left p-3 text-sm font-medium">Link</th>
+                          <th className="text-left p-3 text-sm font-medium">Order</th>
                           <th className="text-left p-3 text-sm font-medium">Status</th>
                           <th className="text-left p-3 text-sm font-medium">Actions</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {coupons.map((coupon) => (
-                          <tr key={coupon.id} className="border-t border-border">
-                            <td className="p-3 text-sm font-mono font-medium">{coupon.code}</td>
-                            <td className="p-3 text-sm capitalize">{coupon.discount_type}</td>
+                        {advertisements.map((ad) => (
+                          <tr key={ad.id} className="border-t border-border">
                             <td className="p-3 text-sm">
-                              {coupon.discount_type === "percentage" ? `${coupon.discount_value}%` : `₹${coupon.discount_value}`}
+                              <div className="flex items-center gap-2">
+                                <div 
+                                  className="w-6 h-6 rounded" 
+                                  style={{ background: `linear-gradient(135deg, ${ad.gradient_from}, ${ad.gradient_to})` }}
+                                />
+                                {ad.title}
+                              </div>
                             </td>
-                            <td className="p-3 text-sm">₹{coupon.min_order_value || 0}</td>
+                            <td className="p-3 text-sm">{ad.cta_text}</td>
+                            <td className="p-3 text-sm text-muted-foreground">{ad.cta_link}</td>
+                            <td className="p-3 text-sm">{ad.sort_order}</td>
                             <td className="p-3 text-sm">
                               <button
-                                onClick={() => handleToggleCoupon(coupon)}
-                                className={`px-2 py-1 rounded text-xs ${coupon.is_active ? "bg-green-500/20 text-green-600" : "bg-red-500/20 text-red-600"}`}
+                                onClick={() => handleToggleAdStatus(ad)}
+                                className={`px-2 py-1 rounded text-xs ${ad.is_active ? "bg-green-500/20 text-green-600" : "bg-red-500/20 text-red-600"}`}
                               >
-                                {coupon.is_active ? "Active" : "Inactive"}
+                                {ad.is_active ? "Active" : "Inactive"}
                               </button>
                             </td>
                             <td className="p-3 text-sm">
-                              <button onClick={() => handleDeleteCoupon(coupon.id)} className="p-1 hover:bg-destructive/20 rounded text-destructive">
-                                <Trash2 className="h-4 w-4" />
-                              </button>
+                              <div className="flex gap-2">
+                                <button onClick={() => setEditingAd(ad)} className="p-1 hover:bg-secondary rounded">
+                                  <Edit className="h-4 w-4" />
+                                </button>
+                                <button onClick={() => handleDeleteAdvertisement(ad.id)} className="p-1 hover:bg-destructive/20 rounded text-destructive">
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -1026,6 +1097,97 @@ const Admin = () => {
                   Save Changes
                 </button>
                 <button onClick={() => setEditingCategory(null)} className="flex-1 py-2 border border-border rounded-lg">
+                  Cancel
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+
+        {editingAd && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="bg-card rounded-xl border border-border p-6 w-full max-w-md space-y-4"
+            >
+              <h3 className="font-semibold text-lg">Edit Advertisement</h3>
+              <input
+                type="text"
+                value={editingAd.title}
+                onChange={(e) => setEditingAd({ ...editingAd, title: e.target.value })}
+                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                placeholder="Title"
+              />
+              <input
+                type="text"
+                value={editingAd.subtitle || ""}
+                onChange={(e) => setEditingAd({ ...editingAd, subtitle: e.target.value })}
+                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                placeholder="Subtitle"
+              />
+              <input
+                type="text"
+                value={editingAd.cta_text || ""}
+                onChange={(e) => setEditingAd({ ...editingAd, cta_text: e.target.value })}
+                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                placeholder="CTA Text"
+              />
+              <input
+                type="text"
+                value={editingAd.cta_link || ""}
+                onChange={(e) => setEditingAd({ ...editingAd, cta_link: e.target.value })}
+                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                placeholder="CTA Link"
+              />
+              <input
+                type="text"
+                value={editingAd.image_url || ""}
+                onChange={(e) => setEditingAd({ ...editingAd, image_url: e.target.value })}
+                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                placeholder="Image URL"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-muted-foreground">Gradient From</label>
+                  <input
+                    type="color"
+                    value={editingAd.gradient_from || "#059669"}
+                    onChange={(e) => setEditingAd({ ...editingAd, gradient_from: e.target.value })}
+                    className="w-full h-10 rounded-lg border border-border"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-muted-foreground">Gradient To</label>
+                  <input
+                    type="color"
+                    value={editingAd.gradient_to || "#10b981"}
+                    onChange={(e) => setEditingAd({ ...editingAd, gradient_to: e.target.value })}
+                    className="w-full h-10 rounded-lg border border-border"
+                  />
+                </div>
+              </div>
+              <input
+                type="number"
+                value={editingAd.sort_order || 0}
+                onChange={(e) => setEditingAd({ ...editingAd, sort_order: Number(e.target.value) })}
+                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                placeholder="Sort Order"
+              />
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={editingAd.is_active ?? true}
+                  onChange={(e) => setEditingAd({ ...editingAd, is_active: e.target.checked })}
+                  className="rounded"
+                />
+                <span className="text-sm">Active</span>
+              </label>
+              <div className="flex gap-3">
+                <button onClick={handleUpdateAdvertisement} className="flex-1 py-2 bg-primary text-primary-foreground rounded-lg font-medium">
+                  Save Changes
+                </button>
+                <button onClick={() => setEditingAd(null)} className="flex-1 py-2 border border-border rounded-lg">
                   Cancel
                 </button>
               </div>
