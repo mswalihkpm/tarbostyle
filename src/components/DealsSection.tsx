@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 import { Star, Heart, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { useState } from "react";
@@ -121,6 +122,7 @@ const DealsSection = () => {
 };
 
 const ProductCard = ({ product, index }: { product: Product; index: number }) => {
+  const navigate = useNavigate();
   const [isWishlisted, setIsWishlisted] = useState(false);
 
   const handleWishlist = (e: React.MouseEvent) => {
@@ -130,7 +132,7 @@ const ProductCard = ({ product, index }: { product: Product; index: number }) =>
   };
 
   const handleProductClick = () => {
-    toast.info(`Viewing ${product.name}`);
+    navigate(`/products`);
   };
 
   return (
