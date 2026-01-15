@@ -3,56 +3,137 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import heroMens from "@/assets/hero-mens-fashion.jpg";
 import heroKids from "@/assets/hero-kids-fashion.jpg";
 import heroAccessories from "@/assets/hero-accessories.jpg";
 import heroFootwear from "@/assets/hero-footwear.jpg";
 
-const banners = [
+interface Advertisement {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  image_url: string | null;
+  cta_text: string | null;
+  cta_link: string | null;
+  gradient_from: string | null;
+  gradient_to: string | null;
+  sort_order: number | null;
+}
+
+// Fallback banners when no advertisements exist in database
+const fallbackBanners = [
   {
-    id: 1,
+    id: "fallback-1",
     image: heroMens,
     title: "Premium Men's Collection",
     subtitle: "Up to 60% Off",
     cta: "Shop Now",
-    category: "mens",
+    link: "/products?category=mens",
   },
   {
-    id: 2,
+    id: "fallback-2",
     image: heroKids,
     title: "Kids Fashion Fest",
     subtitle: "Starting ₹299",
     cta: "Explore",
-    category: "kids",
+    link: "/products?category=kids",
   },
   {
-    id: 3,
+    id: "fallback-3",
     image: heroAccessories,
     title: "Luxury Accessories",
     subtitle: "Watches, Wallets & More",
     cta: "View Collection",
-    category: "accessories",
+    link: "/products?category=accessories",
   },
   {
-    id: 4,
+    id: "fallback-4",
     image: heroFootwear,
     title: "Step into Style",
     subtitle: "Premium Footwear",
     cta: "Shop Footwear",
-    category: "footwear",
+    link: "/products?category=footwear",
   },
 ];
 
 const HeroBanner = () => {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [advertisements, setAdvertisements] = useState<Advertisement[]>([]);
+  const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
+  // Fetch advertisements from database
   useEffect(() => {
+    const fetchAdvertisements = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("advertisements")
+          .select("*")
+          .eq("is_active", true)
+          .order("sort_order", { ascending: true });
+
+        if (error) throw error;
+        setAdvertisements(data || []);
+      } catch (error) {
+        console.error("Error fetching advertisements:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchAdvertisements();
+
+    // Subscribe to realtime updates
+    const channel = supabase
+      .channel("advertisements-changes")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "advertisements",
+        },
+        () => {
+          fetchAdvertisements();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  // Use database ads if available, otherwise fallback
+  const banners = advertisements.length > 0
+    ? advertisements.map((ad) => ({
+        id: ad.id,
+        image: ad.image_url || heroMens,
+        title: ad.title,
+        subtitle: ad.subtitle || "",
+        cta: ad.cta_text || "Shop Now",
+        link: ad.cta_link || "/products",
+        gradientFrom: ad.gradient_from,
+        gradientTo: ad.gradient_to,
+      }))
+    : fallbackBanners;
+
+  useEffect(() => {
+    if (banners.length === 0) return;
+    
     const timer = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % banners.length);
     }, 5000);
     return () => clearInterval(timer);
-  }, []);
+  }, [banners.length]);
+
+  // Reset index if it's out of bounds
+  useEffect(() => {
+    if (currentIndex >= banners.length) {
+      setCurrentIndex(0);
+    }
+  }, [banners.length, currentIndex]);
 
   const goToPrevious = () => {
     setCurrentIndex((prev) => (prev - 1 + banners.length) % banners.length);
@@ -62,10 +143,26 @@ const HeroBanner = () => {
     setCurrentIndex((prev) => (prev + 1) % banners.length);
   };
 
-  const handleShopClick = (category: string, title: string) => {
-    navigate(`/products?category=${category}`);
+  const handleShopClick = (link: string, title: string) => {
+    navigate(link);
     toast.success(`Exploring ${title}`);
   };
+
+  if (loading) {
+    return (
+      <section className="relative w-full overflow-hidden bg-background">
+        <div className="h-[280px] md:h-[400px] lg:h-[480px] flex items-center justify-center">
+          <div className="animate-pulse bg-muted rounded-xl w-full h-full" />
+        </div>
+      </section>
+    );
+  }
+
+  if (banners.length === 0) {
+    return null;
+  }
+
+  const currentBanner = banners[currentIndex];
 
   return (
     <section className="relative w-full overflow-hidden bg-background">
@@ -81,8 +178,8 @@ const HeroBanner = () => {
             className="absolute inset-0"
           >
             <img
-              src={banners[currentIndex].image}
-              alt={banners[currentIndex].title}
+              src={currentBanner.image}
+              alt={currentBanner.title}
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-background/80 via-transparent to-transparent" />
@@ -95,16 +192,16 @@ const HeroBanner = () => {
                   className="max-w-lg space-y-4"
                 >
                   <h2 className="text-4xl lg:text-5xl font-display font-bold text-foreground">
-                    {banners[currentIndex].title}
+                    {currentBanner.title}
                   </h2>
                   <p className="text-xl lg:text-2xl text-primary font-semibold">
-                    {banners[currentIndex].subtitle}
+                    {currentBanner.subtitle}
                   </p>
                   <button
-                    onClick={() => handleShopClick(banners[currentIndex].category, banners[currentIndex].title)}
+                    onClick={() => handleShopClick(currentBanner.link, currentBanner.title)}
                     className="inline-flex items-center px-8 py-3 rounded-xl tarbo-gradient text-primary-foreground font-semibold hover:opacity-90 transition-opacity tarbo-shadow-glow"
                   >
-                    {banners[currentIndex].cta}
+                    {currentBanner.cta}
                   </button>
                 </motion.div>
               </div>
@@ -152,23 +249,23 @@ const HeroBanner = () => {
             className="absolute inset-0"
           >
             <img
-              src={banners[currentIndex].image}
-              alt={banners[currentIndex].title}
+              src={currentBanner.image}
+              alt={currentBanner.title}
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
             <div className="absolute bottom-0 left-0 right-0 p-4">
               <h2 className="text-xl font-display font-bold text-foreground">
-                {banners[currentIndex].title}
+                {currentBanner.title}
               </h2>
               <p className="text-primary font-semibold mb-2">
-                {banners[currentIndex].subtitle}
+                {currentBanner.subtitle}
               </p>
               <button
-                onClick={() => handleShopClick(banners[currentIndex].category, banners[currentIndex].title)}
+                onClick={() => handleShopClick(currentBanner.link, currentBanner.title)}
                 className="inline-flex items-center px-5 py-2 rounded-lg tarbo-gradient text-primary-foreground text-sm font-semibold"
               >
-                {banners[currentIndex].cta}
+                {currentBanner.cta}
               </button>
             </div>
           </motion.div>
