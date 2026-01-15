@@ -19,6 +19,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import Header from "@/components/Header";
 import ImageUploader from "@/components/admin/ImageUploader";
+import AdImageUploader from "@/components/admin/AdImageUploader";
 
 interface Product {
   id: string;
@@ -820,9 +821,16 @@ const Admin = () => {
                   <motion.div
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="bg-card rounded-xl border border-border p-4 space-y-3"
+                    className="bg-card rounded-xl border border-border p-4 space-y-4"
                   >
                     <h3 className="font-semibold">Add New Advertisement</h3>
+                    
+                    {/* Image Uploader */}
+                    <AdImageUploader
+                      imageUrl={newAd.image_url}
+                      onImageChange={(url) => setNewAd({ ...newAd, image_url: url })}
+                    />
+                    
                     <div className="grid md:grid-cols-2 gap-3">
                       <input
                         type="text"
@@ -853,33 +861,32 @@ const Admin = () => {
                         className="px-3 py-2 bg-secondary rounded-lg border border-border"
                       />
                       <input
-                        type="text"
-                        placeholder="Image URL"
-                        value={newAd.image_url}
-                        onChange={(e) => setNewAd({ ...newAd, image_url: e.target.value })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
-                      />
-                      <input
                         type="number"
                         placeholder="Sort Order"
                         value={newAd.sort_order || ""}
                         onChange={(e) => setNewAd({ ...newAd, sort_order: Number(e.target.value) })}
                         className="px-3 py-2 bg-secondary rounded-lg border border-border"
                       />
-                      <input
-                        type="color"
-                        value={newAd.gradient_from}
-                        onChange={(e) => setNewAd({ ...newAd, gradient_from: e.target.value })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border h-10"
-                        title="Gradient Start Color"
-                      />
-                      <input
-                        type="color"
-                        value={newAd.gradient_to}
-                        onChange={(e) => setNewAd({ ...newAd, gradient_to: e.target.value })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border h-10"
-                        title="Gradient End Color"
-                      />
+                      <div className="flex gap-2 items-center">
+                        <div className="flex-1">
+                          <label className="text-xs text-muted-foreground">Gradient From</label>
+                          <input
+                            type="color"
+                            value={newAd.gradient_from}
+                            onChange={(e) => setNewAd({ ...newAd, gradient_from: e.target.value })}
+                            className="w-full px-1 py-1 bg-secondary rounded-lg border border-border h-10"
+                          />
+                        </div>
+                        <div className="flex-1">
+                          <label className="text-xs text-muted-foreground">Gradient To</label>
+                          <input
+                            type="color"
+                            value={newAd.gradient_to}
+                            onChange={(e) => setNewAd({ ...newAd, gradient_to: e.target.value })}
+                            className="w-full px-1 py-1 bg-secondary rounded-lg border border-border h-10"
+                          />
+                        </div>
+                      </div>
                     </div>
                     <div className="flex gap-2">
                       <button onClick={handleAddAdvertisement} className="px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium">
@@ -1105,48 +1112,57 @@ const Admin = () => {
         )}
 
         {editingAd && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="bg-card rounded-xl border border-border p-6 w-full max-w-md space-y-4"
+              className="bg-card rounded-xl border border-border p-6 w-full max-w-lg space-y-4 my-8"
             >
               <h3 className="font-semibold text-lg">Edit Advertisement</h3>
-              <input
-                type="text"
-                value={editingAd.title}
-                onChange={(e) => setEditingAd({ ...editingAd, title: e.target.value })}
-                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
-                placeholder="Title"
+              
+              {/* Image Uploader */}
+              <AdImageUploader
+                imageUrl={editingAd.image_url || ""}
+                onImageChange={(url) => setEditingAd({ ...editingAd, image_url: url })}
               />
-              <input
-                type="text"
-                value={editingAd.subtitle || ""}
-                onChange={(e) => setEditingAd({ ...editingAd, subtitle: e.target.value })}
-                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
-                placeholder="Subtitle"
-              />
-              <input
-                type="text"
-                value={editingAd.cta_text || ""}
-                onChange={(e) => setEditingAd({ ...editingAd, cta_text: e.target.value })}
-                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
-                placeholder="CTA Text"
-              />
-              <input
-                type="text"
-                value={editingAd.cta_link || ""}
-                onChange={(e) => setEditingAd({ ...editingAd, cta_link: e.target.value })}
-                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
-                placeholder="CTA Link"
-              />
-              <input
-                type="text"
-                value={editingAd.image_url || ""}
-                onChange={(e) => setEditingAd({ ...editingAd, image_url: e.target.value })}
-                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
-                placeholder="Image URL"
-              />
+              
+              <div className="grid md:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  value={editingAd.title}
+                  onChange={(e) => setEditingAd({ ...editingAd, title: e.target.value })}
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  placeholder="Title"
+                />
+                <input
+                  type="text"
+                  value={editingAd.subtitle || ""}
+                  onChange={(e) => setEditingAd({ ...editingAd, subtitle: e.target.value })}
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  placeholder="Subtitle"
+                />
+                <input
+                  type="text"
+                  value={editingAd.cta_text || ""}
+                  onChange={(e) => setEditingAd({ ...editingAd, cta_text: e.target.value })}
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  placeholder="CTA Text"
+                />
+                <input
+                  type="text"
+                  value={editingAd.cta_link || ""}
+                  onChange={(e) => setEditingAd({ ...editingAd, cta_link: e.target.value })}
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  placeholder="CTA Link"
+                />
+                <input
+                  type="number"
+                  value={editingAd.sort_order || 0}
+                  onChange={(e) => setEditingAd({ ...editingAd, sort_order: Number(e.target.value) })}
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  placeholder="Sort Order"
+                />
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs text-muted-foreground">Gradient From</label>
@@ -1167,13 +1183,6 @@ const Admin = () => {
                   />
                 </div>
               </div>
-              <input
-                type="number"
-                value={editingAd.sort_order || 0}
-                onChange={(e) => setEditingAd({ ...editingAd, sort_order: Number(e.target.value) })}
-                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
-                placeholder="Sort Order"
-              />
               <label className="flex items-center gap-2">
                 <input
                   type="checkbox"
