@@ -13,9 +13,11 @@ import {
   Save,
   X,
   ArrowLeft,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Loader2
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import Header from "@/components/Header";
 import ImageUploader from "@/components/admin/ImageUploader";
@@ -66,14 +68,11 @@ interface Advertisement {
   is_active: boolean | null;
 }
 
-const ADMIN_USERNAME = "naeem";
-const ADMIN_PASSWORD = "123789";
-
 const Admin = () => {
   const navigate = useNavigate();
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  const { user, loading: authLoading } = useAuth();
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [checkingRole, setCheckingRole] = useState(true);
   const [activeTab, setActiveTab] = useState<"products" | "categories" | "orders" | "advertisements">("products");
   
   const [products, setProducts] = useState<Product[]>([]);
@@ -121,16 +120,43 @@ const Admin = () => {
     sort_order: 0,
   });
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
-      setIsAuthenticated(true);
-      toast.success("Welcome, Admin!");
-      fetchData();
-    } else {
-      toast.error("Invalid credentials");
+  // Check if user is admin
+  useEffect(() => {
+    const checkAdminRole = async () => {
+      if (!user) {
+        setCheckingRole(false);
+        return;
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", user.id)
+          .eq("role", "admin")
+          .maybeSingle();
+
+        if (error) {
+          console.error("Error checking admin role:", error);
+          setIsAdmin(false);
+        } else {
+          setIsAdmin(!!data);
+          if (data) {
+            fetchData();
+          }
+        }
+      } catch (error) {
+        console.error("Error checking admin role:", error);
+        setIsAdmin(false);
+      } finally {
+        setCheckingRole(false);
+      }
+    };
+
+    if (!authLoading) {
+      checkAdminRole();
     }
-  };
+  }, [user, authLoading]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -206,7 +232,8 @@ const Admin = () => {
       .eq("id", editingProduct.id);
 
     if (error) {
-      toast.error("Failed to update product");
+      console.error("Error updating product:", error);
+      toast.error("Failed to update product: " + error.message);
       return;
     }
 
@@ -218,7 +245,8 @@ const Admin = () => {
   const handleDeleteProduct = async (id: string) => {
     const { error } = await supabase.from("products").delete().eq("id", id);
     if (error) {
-      toast.error("Failed to delete product");
+      console.error("Error deleting product:", error);
+      toast.error("Failed to delete product: " + error.message);
       return;
     }
     toast.success("Product deleted");
@@ -264,7 +292,8 @@ const Admin = () => {
       .eq("id", editingCategory.id);
 
     if (error) {
-      toast.error("Failed to update category");
+      console.error("Error updating category:", error);
+      toast.error("Failed to update category: " + error.message);
       return;
     }
 
@@ -276,7 +305,8 @@ const Admin = () => {
   const handleDeleteCategory = async (id: string) => {
     const { error } = await supabase.from("categories").delete().eq("id", id);
     if (error) {
-      toast.error("Failed to delete category");
+      console.error("Error deleting category:", error);
+      toast.error("Failed to delete category: " + error.message);
       return;
     }
     toast.success("Category deleted");
@@ -290,7 +320,8 @@ const Admin = () => {
       .eq("id", orderId);
 
     if (error) {
-      toast.error("Failed to update order");
+      console.error("Error updating order:", error);
+      toast.error("Failed to update order: " + error.message);
       return;
     }
 
@@ -347,7 +378,8 @@ const Admin = () => {
       .eq("id", editingAd.id);
 
     if (error) {
-      toast.error("Failed to update advertisement");
+      console.error("Error updating advertisement:", error);
+      toast.error("Failed to update advertisement: " + error.message);
       return;
     }
 
@@ -359,7 +391,8 @@ const Admin = () => {
   const handleDeleteAdvertisement = async (id: string) => {
     const { error } = await supabase.from("advertisements").delete().eq("id", id);
     if (error) {
-      toast.error("Failed to delete advertisement");
+      console.error("Error deleting advertisement:", error);
+      toast.error("Failed to delete advertisement: " + error.message);
       return;
     }
     toast.success("Advertisement deleted");
@@ -373,7 +406,8 @@ const Admin = () => {
       .eq("id", ad.id);
 
     if (error) {
-      toast.error("Failed to update advertisement");
+      console.error("Error toggling advertisement:", error);
+      toast.error("Failed to update advertisement: " + error.message);
       return;
     }
 
@@ -381,54 +415,74 @@ const Admin = () => {
     fetchData();
   };
 
-  if (!isAuthenticated) {
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    navigate("/");
+  };
+
+  // Loading state
+  if (authLoading || checkingRole) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <p className="text-muted-foreground">Checking permissions...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Not logged in
+  if (!user) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center px-4">
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="w-full max-w-md bg-card rounded-2xl border border-border p-8"
+          className="w-full max-w-md bg-card rounded-2xl border border-border p-8 text-center"
         >
-          <div className="flex items-center justify-center gap-3 mb-6">
-            <Shield className="h-8 w-8 text-primary" />
-            <h1 className="text-2xl font-display font-bold">Admin Login</h1>
-          </div>
-
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium mb-2">Username</label>
-              <input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="w-full px-4 py-3 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
-                placeholder="Enter username"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">Password</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-3 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
-                placeholder="Enter password"
-              />
-            </div>
-            <button
-              type="submit"
-              className="w-full py-3 tarbo-gradient text-primary-foreground rounded-lg font-semibold"
-            >
-              Login
-            </button>
-          </form>
-
+          <Shield className="h-12 w-12 text-primary mx-auto mb-4" />
+          <h1 className="text-2xl font-display font-bold mb-2">Admin Access Required</h1>
+          <p className="text-muted-foreground mb-6">
+            Please log in with an admin account to access the dashboard.
+          </p>
           <button
-            onClick={() => navigate("/settings")}
-            className="mt-4 text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+            onClick={() => navigate("/auth")}
+            className="w-full py-3 tarbo-gradient text-primary-foreground rounded-lg font-semibold"
+          >
+            Go to Login
+          </button>
+          <button
+            onClick={() => navigate("/")}
+            className="mt-4 text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1 mx-auto"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back to Settings
+            Back to Home
+          </button>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // Not an admin
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="w-full max-w-md bg-card rounded-2xl border border-border p-8 text-center"
+        >
+          <Shield className="h-12 w-12 text-destructive mx-auto mb-4" />
+          <h1 className="text-2xl font-display font-bold mb-2">Access Denied</h1>
+          <p className="text-muted-foreground mb-6">
+            Your account does not have admin privileges. Please contact an administrator if you believe this is an error.
+          </p>
+          <button
+            onClick={() => navigate("/")}
+            className="w-full py-3 tarbo-gradient text-primary-foreground rounded-lg font-semibold"
+          >
+            Back to Home
           </button>
         </motion.div>
       </div>
@@ -446,10 +500,7 @@ const Admin = () => {
             Admin Dashboard
           </h1>
           <button
-            onClick={() => {
-              setIsAuthenticated(false);
-              navigate("/settings");
-            }}
+            onClick={handleSignOut}
             className="text-sm text-muted-foreground hover:text-foreground"
           >
             Sign Out
@@ -512,7 +563,7 @@ const Admin = () => {
                     {/* Image Uploader */}
                     <ImageUploader
                       images={newProduct.images}
-                      onImagesChange={(images) => setNewProduct({ ...newProduct, images })}
+                      onImagesChange={(images) => setNewProduct(prev => ({ ...prev, images }))}
                     />
                     
                     <div className="grid md:grid-cols-2 gap-3">
@@ -521,40 +572,40 @@ const Admin = () => {
                         placeholder="Product Name *"
                         value={newProduct.name}
                         onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                       />
                       <input
                         type="number"
                         placeholder="Price *"
                         value={newProduct.price || ""}
                         onChange={(e) => setNewProduct({ ...newProduct, price: Number(e.target.value) })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                       />
                       <input
                         type="number"
                         placeholder="Discount %"
                         value={newProduct.discount_percent || ""}
                         onChange={(e) => setNewProduct({ ...newProduct, discount_percent: Number(e.target.value) })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                       />
                       <input
                         type="text"
                         placeholder="Brand"
                         value={newProduct.brand}
                         onChange={(e) => setNewProduct({ ...newProduct, brand: e.target.value })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                       />
                       <input
                         type="number"
                         placeholder="Stock"
                         value={newProduct.stock || ""}
                         onChange={(e) => setNewProduct({ ...newProduct, stock: Number(e.target.value) })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                       />
                       <select
                         value={newProduct.category_id}
                         onChange={(e) => setNewProduct({ ...newProduct, category_id: e.target.value })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                       >
                         <option value="">Select Category</option>
                         {categories.map((cat) => (
@@ -566,21 +617,21 @@ const Admin = () => {
                         placeholder="Sizes (comma separated, e.g., S, M, L, XL)"
                         value={newProduct.sizes}
                         onChange={(e) => setNewProduct({ ...newProduct, sizes: e.target.value })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                       />
                       <input
                         type="text"
                         placeholder="Colors (comma separated, e.g., Red, Blue, Black)"
                         value={newProduct.colors}
                         onChange={(e) => setNewProduct({ ...newProduct, colors: e.target.value })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                       />
                     </div>
                     <textarea
                       placeholder="Product Description"
                       value={newProduct.description}
                       onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })}
-                      className="w-full px-3 py-2 bg-secondary rounded-lg border border-border min-h-[80px]"
+                      className="w-full px-3 py-2 bg-secondary rounded-lg border border-border min-h-[80px] outline-none focus:ring-2 focus:ring-primary"
                     />
                     <div className="flex gap-2">
                       <button onClick={handleAddProduct} className="px-4 py-2 bg-primary text-primary-foreground rounded-lg font-medium">
@@ -677,19 +728,19 @@ const Admin = () => {
                         placeholder="Category Name *"
                         value={newCategory.name}
                         onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                       />
                       <input
                         type="text"
                         placeholder="Slug (e.g., mens-fashion) *"
                         value={newCategory.slug}
                         onChange={(e) => setNewCategory({ ...newCategory, slug: e.target.value })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                       />
                       <select
                         value={newCategory.parent_id}
                         onChange={(e) => setNewCategory({ ...newCategory, parent_id: e.target.value })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                       >
                         <option value="">No Parent (Top Level)</option>
                         {categories.map((cat) => (
@@ -701,7 +752,7 @@ const Admin = () => {
                         placeholder="Sort Order"
                         value={newCategory.sort_order || ""}
                         onChange={(e) => setNewCategory({ ...newCategory, sort_order: Number(e.target.value) })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                       />
                     </div>
                     <div className="flex gap-2">
@@ -828,7 +879,7 @@ const Admin = () => {
                     {/* Image Uploader */}
                     <AdImageUploader
                       imageUrl={newAd.image_url}
-                      onImageChange={(url) => setNewAd({ ...newAd, image_url: url })}
+                      onImageChange={(url) => setNewAd(prev => ({ ...prev, image_url: url }))}
                     />
                     
                     <div className="grid md:grid-cols-2 gap-3">
@@ -837,35 +888,35 @@ const Admin = () => {
                         placeholder="Title *"
                         value={newAd.title}
                         onChange={(e) => setNewAd({ ...newAd, title: e.target.value })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                       />
                       <input
                         type="text"
                         placeholder="Subtitle"
                         value={newAd.subtitle}
                         onChange={(e) => setNewAd({ ...newAd, subtitle: e.target.value })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                       />
                       <input
                         type="text"
                         placeholder="CTA Text (e.g., Shop Now)"
                         value={newAd.cta_text}
                         onChange={(e) => setNewAd({ ...newAd, cta_text: e.target.value })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                       />
                       <input
                         type="text"
                         placeholder="CTA Link (e.g., /products)"
                         value={newAd.cta_link}
                         onChange={(e) => setNewAd({ ...newAd, cta_link: e.target.value })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                       />
                       <input
                         type="number"
                         placeholder="Sort Order"
                         value={newAd.sort_order || ""}
                         onChange={(e) => setNewAd({ ...newAd, sort_order: Number(e.target.value) })}
-                        className="px-3 py-2 bg-secondary rounded-lg border border-border"
+                        className="px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                       />
                       <div className="flex gap-2 items-center">
                         <div className="flex-1">
@@ -906,6 +957,7 @@ const Admin = () => {
                     <table className="w-full">
                       <thead className="bg-secondary">
                         <tr>
+                          <th className="text-left p-3 text-sm font-medium">Image</th>
                           <th className="text-left p-3 text-sm font-medium">Title</th>
                           <th className="text-left p-3 text-sm font-medium">CTA</th>
                           <th className="text-left p-3 text-sm font-medium">Link</th>
@@ -917,15 +969,21 @@ const Admin = () => {
                       <tbody>
                         {advertisements.map((ad) => (
                           <tr key={ad.id} className="border-t border-border">
-                            <td className="p-3 text-sm">
-                              <div className="flex items-center gap-2">
+                            <td className="p-3">
+                              {ad.image_url ? (
+                                <img 
+                                  src={ad.image_url} 
+                                  alt={ad.title}
+                                  className="w-16 h-9 object-cover rounded"
+                                />
+                              ) : (
                                 <div 
-                                  className="w-6 h-6 rounded" 
+                                  className="w-16 h-9 rounded" 
                                   style={{ background: `linear-gradient(135deg, ${ad.gradient_from}, ${ad.gradient_to})` }}
                                 />
-                                {ad.title}
-                              </div>
+                              )}
                             </td>
+                            <td className="p-3 text-sm">{ad.title}</td>
                             <td className="p-3 text-sm">{ad.cta_text}</td>
                             <td className="p-3 text-sm text-muted-foreground">{ad.cta_link}</td>
                             <td className="p-3 text-sm">{ad.sort_order}</td>
@@ -971,7 +1029,7 @@ const Admin = () => {
               {/* Image Uploader */}
               <ImageUploader
                 images={editingProduct.images || []}
-                onImagesChange={(images) => setEditingProduct({ ...editingProduct, images })}
+                onImagesChange={(images) => setEditingProduct(prev => prev ? { ...prev, images } : null)}
               />
               
               <div className="grid md:grid-cols-2 gap-3">
@@ -979,41 +1037,41 @@ const Admin = () => {
                   type="text"
                   value={editingProduct.name}
                   onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
-                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Name"
                 />
                 <input
                   type="number"
                   value={editingProduct.price}
                   onChange={(e) => setEditingProduct({ ...editingProduct, price: Number(e.target.value) })}
-                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Price"
                 />
                 <input
                   type="number"
                   value={editingProduct.discount_percent || 0}
                   onChange={(e) => setEditingProduct({ ...editingProduct, discount_percent: Number(e.target.value) })}
-                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Discount %"
                 />
                 <input
                   type="text"
                   value={editingProduct.brand || ""}
                   onChange={(e) => setEditingProduct({ ...editingProduct, brand: e.target.value })}
-                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Brand"
                 />
                 <input
                   type="number"
                   value={editingProduct.stock || 0}
                   onChange={(e) => setEditingProduct({ ...editingProduct, stock: Number(e.target.value) })}
-                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Stock"
                 />
                 <select
                   value={editingProduct.category_id || ""}
                   onChange={(e) => setEditingProduct({ ...editingProduct, category_id: e.target.value || null })}
-                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                 >
                   <option value="">Select Category</option>
                   {categories.map((cat) => (
@@ -1027,7 +1085,7 @@ const Admin = () => {
                     ...editingProduct, 
                     sizes: e.target.value.split(",").map(s => s.trim()).filter(Boolean)
                   })}
-                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Sizes (comma separated)"
                 />
                 <input
@@ -1037,14 +1095,14 @@ const Admin = () => {
                     ...editingProduct, 
                     colors: e.target.value.split(",").map(c => c.trim()).filter(Boolean)
                   })}
-                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Colors (comma separated)"
                 />
               </div>
               <textarea
                 value={editingProduct.description || ""}
                 onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })}
-                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border min-h-[80px]"
+                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border min-h-[80px] outline-none focus:ring-2 focus:ring-primary"
                 placeholder="Product Description"
               />
               <div className="flex items-center gap-3">
@@ -1082,21 +1140,21 @@ const Admin = () => {
                 type="text"
                 value={editingCategory.name}
                 onChange={(e) => setEditingCategory({ ...editingCategory, name: e.target.value })}
-                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                 placeholder="Name"
               />
               <input
                 type="text"
                 value={editingCategory.slug}
                 onChange={(e) => setEditingCategory({ ...editingCategory, slug: e.target.value })}
-                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                 placeholder="Slug"
               />
               <input
                 type="number"
                 value={editingCategory.sort_order || 0}
                 onChange={(e) => setEditingCategory({ ...editingCategory, sort_order: Number(e.target.value) })}
-                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                className="w-full px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                 placeholder="Sort Order"
               />
               <div className="flex gap-3">
@@ -1123,7 +1181,7 @@ const Admin = () => {
               {/* Image Uploader */}
               <AdImageUploader
                 imageUrl={editingAd.image_url || ""}
-                onImageChange={(url) => setEditingAd({ ...editingAd, image_url: url })}
+                onImageChange={(url) => setEditingAd(prev => prev ? { ...prev, image_url: url } : null)}
               />
               
               <div className="grid md:grid-cols-2 gap-3">
@@ -1131,35 +1189,35 @@ const Admin = () => {
                   type="text"
                   value={editingAd.title}
                   onChange={(e) => setEditingAd({ ...editingAd, title: e.target.value })}
-                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Title"
                 />
                 <input
                   type="text"
                   value={editingAd.subtitle || ""}
                   onChange={(e) => setEditingAd({ ...editingAd, subtitle: e.target.value })}
-                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Subtitle"
                 />
                 <input
                   type="text"
                   value={editingAd.cta_text || ""}
                   onChange={(e) => setEditingAd({ ...editingAd, cta_text: e.target.value })}
-                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                   placeholder="CTA Text"
                 />
                 <input
                   type="text"
                   value={editingAd.cta_link || ""}
                   onChange={(e) => setEditingAd({ ...editingAd, cta_link: e.target.value })}
-                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                   placeholder="CTA Link"
                 />
                 <input
                   type="number"
                   value={editingAd.sort_order || 0}
                   onChange={(e) => setEditingAd({ ...editingAd, sort_order: Number(e.target.value) })}
-                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border"
+                  className="w-full px-3 py-2 bg-secondary rounded-lg border border-border outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Sort Order"
                 />
               </div>
