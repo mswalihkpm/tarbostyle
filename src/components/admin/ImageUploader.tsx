@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from "react";
-import { Upload, X, Loader2, Image as ImageIcon } from "lucide-react";
+import { Upload, X, Image as ImageIcon, Loader2 } from "lucide-react";
 import { useImageUpload } from "@/hooks/useImageUpload";
 
 interface ImageUploaderProps {
@@ -11,7 +11,7 @@ interface ImageUploaderProps {
 const ImageUploader = ({ images, onImagesChange, maxImages = 5 }: ImageUploaderProps) => {
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { uploading, uploadImage, deleteImage } = useImageUpload();
+  const { uploading, uploadImage } = useImageUpload();
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -32,7 +32,7 @@ const ImageUploader = ({ images, onImagesChange, maxImages = 5 }: ImageUploaderP
     );
     
     await handleFiles(files);
-  }, [images, maxImages]);
+  }, [images, maxImages, onImagesChange]);
 
   const handleFileSelect = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files ? Array.from(e.target.files) : [];
@@ -40,31 +40,25 @@ const ImageUploader = ({ images, onImagesChange, maxImages = 5 }: ImageUploaderP
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
-  }, [images, maxImages]);
+  }, [images, maxImages, onImagesChange]);
 
   const handleFiles = async (files: File[]) => {
     const remainingSlots = maxImages - images.length;
     const filesToUpload = files.slice(0, remainingSlots);
     
+    const newImages = [...images];
+    
     for (const file of filesToUpload) {
       const url = await uploadImage(file);
       if (url) {
-        onImagesChange([...images, url]);
+        newImages.push(url);
       }
     }
+    
+    onImagesChange(newImages);
   };
 
-  const handleRemoveImage = async (index: number) => {
-    const imageUrl = images[index];
-    const deleted = await deleteImage(imageUrl);
-    if (deleted) {
-      const newImages = images.filter((_, i) => i !== index);
-      onImagesChange(newImages);
-    }
-  };
-
-  const handleRemoveImageWithoutDelete = (index: number) => {
-    // For existing images from DB, just remove from list without deleting from storage
+  const handleRemoveImage = (index: number) => {
     const newImages = images.filter((_, i) => i !== index);
     onImagesChange(newImages);
   };
@@ -80,7 +74,7 @@ const ImageUploader = ({ images, onImagesChange, maxImages = 5 }: ImageUploaderP
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
           {images.map((url, index) => (
             <div 
-              key={index} 
+              key={`${url}-${index}`} 
               className="relative aspect-square rounded-lg overflow-hidden border border-border group"
             >
               <img 
@@ -90,7 +84,7 @@ const ImageUploader = ({ images, onImagesChange, maxImages = 5 }: ImageUploaderP
               />
               <button
                 type="button"
-                onClick={() => handleRemoveImageWithoutDelete(index)}
+                onClick={() => handleRemoveImage(index)}
                 className="absolute top-1 right-1 p-1 bg-destructive/90 rounded-full text-destructive-foreground opacity-0 group-hover:opacity-100 transition-opacity"
               >
                 <X className="h-3 w-3" />
@@ -142,7 +136,7 @@ const ImageUploader = ({ images, onImagesChange, maxImages = 5 }: ImageUploaderP
                     Drop images here or click to upload
                   </span>
                   <p className="text-xs mt-1">
-                    JPG, PNG, WEBP, GIF • Max 5MB each
+                    JPG, PNG, WEBP or GIF (max 5MB each)
                   </p>
                 </div>
               </>
