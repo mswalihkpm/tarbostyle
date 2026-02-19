@@ -171,7 +171,7 @@ const Cart = () => {
       await clearCart();
 
       // Open WhatsApp
-      const waUrl = `https://api.whatsapp.com/send/?phone=${WHATSAPP_PHONE}&text=${encodeURIComponent(message)}&type=phone_number&app_absent=0`;
+      const waUrl = `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(message)}`;
       window.open(waUrl, "_blank");
 
       setShowOrderModal(false);
