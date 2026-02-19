@@ -25,7 +25,7 @@ interface Address {
   is_default: boolean;
 }
 
-const WHATSAPP_URL = "https://wa.me/9744942515";
+const WHATSAPP_PHONE = "919744942515";
 
 const Cart = () => {
   const navigate = useNavigate();
@@ -171,7 +171,7 @@ const Cart = () => {
       await clearCart();
 
       // Open WhatsApp
-      const waUrl = `${WHATSAPP_URL}?text=${encodeURIComponent(message)}`;
+      const waUrl = `https://api.whatsapp.com/send/?phone=${WHATSAPP_PHONE}&text=${encodeURIComponent(message)}&type=phone_number&app_absent=0`;
       window.open(waUrl, "_blank");
 
       setShowOrderModal(false);
