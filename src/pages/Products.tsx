@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Filter, X, Star, Heart, ChevronDown, SlidersHorizontal } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useWishlist } from "@/hooks/useWishlist";
+import { Slider } from "@/components/ui/slider";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import BottomNav from "@/components/BottomNav";
@@ -357,23 +358,51 @@ const Products = () => {
               {/* Price Range */}
               <div>
                 <h3 className="font-semibold mb-3">Price Range</h3>
-                <div className="space-y-3">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between text-sm font-medium">
+                    <span className="text-primary">₹{priceRange[0].toLocaleString()}</span>
+                    <span className="text-muted-foreground">to</span>
+                    <span className="text-primary">₹{priceRange[1].toLocaleString()}</span>
+                  </div>
+                  <Slider
+                    min={0}
+                    max={10000}
+                    step={100}
+                    value={priceRange}
+                    onValueChange={(val) => setPriceRange(val as [number, number])}
+                    className="w-full"
+                  />
                   <div className="flex items-center gap-3">
                     <input
                       type="number"
                       value={priceRange[0]}
                       onChange={(e) => setPriceRange([Number(e.target.value), priceRange[1]])}
                       placeholder="Min"
-                      className="w-full px-3 py-2 bg-secondary rounded-lg border-none outline-none focus:ring-2 focus:ring-primary"
+                      className="w-full px-3 py-2 bg-secondary rounded-lg border-none outline-none focus:ring-2 focus:ring-primary text-sm"
                     />
-                    <span className="text-muted-foreground">to</span>
+                    <span className="text-muted-foreground text-sm">–</span>
                     <input
                       type="number"
                       value={priceRange[1]}
                       onChange={(e) => setPriceRange([priceRange[0], Number(e.target.value)])}
                       placeholder="Max"
-                      className="w-full px-3 py-2 bg-secondary rounded-lg border-none outline-none focus:ring-2 focus:ring-primary"
+                      className="w-full px-3 py-2 bg-secondary rounded-lg border-none outline-none focus:ring-2 focus:ring-primary text-sm"
                     />
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {[[0,500],[500,1000],[1000,2000],[2000,5000],[5000,10000]].map(([min,max]) => (
+                      <button
+                        key={`${min}-${max}`}
+                        onClick={() => setPriceRange([min, max])}
+                        className={`px-2 py-1 rounded-lg border text-xs transition-colors ${
+                          priceRange[0] === min && priceRange[1] === max
+                            ? "bg-primary text-primary-foreground border-primary"
+                            : "border-border hover:border-primary"
+                        }`}
+                      >
+                        ₹{min === 0 ? "0" : `${min/1000}k`} – ₹{max >= 10000 ? "10k+" : `${max/1000}k`}
+                      </button>
+                    ))}
                   </div>
                 </div>
               </div>
