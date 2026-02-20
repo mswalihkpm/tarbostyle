@@ -14,6 +14,8 @@ import Orders from "./pages/Orders";
 import Settings from "./pages/Settings";
 import Wishlist from "./pages/Wishlist";
 import Admin from "./pages/Admin";
+import Profile from "./pages/Profile";
+import UserAddresses from "./pages/UserAddresses";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -34,6 +36,8 @@ const App = () => (
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/orders" element={<Orders />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/settings/profile" element={<Profile />} />
+            <Route path="/settings/addresses" element={<UserAddresses />} />
             <Route path="/wishlist" element={<Wishlist />} />
             <Route path="/admin" element={<Admin />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

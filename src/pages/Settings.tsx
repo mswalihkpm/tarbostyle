@@ -11,7 +11,6 @@ import {
   Settings as SettingsIcon,
   Shield,
   Headphones,
-  MessageCircle,
   Mail,
   Phone,
   Moon,
@@ -60,13 +59,13 @@ const Settings = () => {
       icon: User,
       label: "Profile",
       description: "View and edit your profile",
-      onClick: () => toast.info("Profile page coming soon!"),
+      onClick: () => navigate("/settings/profile"),
     },
     {
       icon: MapPin,
       label: "Addresses",
       description: "Manage delivery addresses",
-      onClick: () => toast.info("Addresses page coming soon!"),
+      onClick: () => navigate("/settings/addresses"),
     },
     {
       icon: Heart,
@@ -90,22 +89,16 @@ const Settings = () => {
       onClick: () => toast.info("Help Center coming soon!"),
     },
     {
-      icon: MessageCircle,
-      label: "Live Chat",
-      description: "Chat with our support team",
-      onClick: () => toast.info("Live Chat coming soon!"),
-    },
-    {
       icon: Mail,
       label: "Email Support",
-      description: "support@tarbo.com",
-      onClick: () => window.location.href = "mailto:support@tarbo.com",
+      description: "tarbo.style.12@gmail.com",
+      onClick: () => window.location.href = "mailto:tarbo.style.12@gmail.com",
     },
     {
       icon: Phone,
-      label: "Call Us",
-      description: "+91 9876543210",
-      onClick: () => window.location.href = "tel:+919876543210",
+      label: "Contact Us",
+      description: "9744942515",
+      onClick: () => window.location.href = "tel:+919744942515",
     },
   ];
 

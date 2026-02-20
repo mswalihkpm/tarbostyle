@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Truck, Shield, CreditCard, X, AlertCircle } from "lucide-react";
+import { Truck, Shield, CreditCard, X } from "lucide-react";
 
 const features = [
   {
@@ -25,24 +25,6 @@ const features = [
     title: "100% Authentic",
     description: "Genuine products only",
     hasModal: false,
-  },
-  {
-    icon: AlertCircle,
-    title: "Easy Exchange",
-    description: "For defective items only",
-    hasModal: true,
-    modalContent: {
-      title: "Exchange Policy",
-      subtitle: "For Complaints & Defective Products",
-      details: [
-        "Exchange available only for defective or damaged products",
-        "Report issues within 7 days of delivery",
-        "Provide photos of the defect for verification",
-        "Free pickup for eligible exchanges",
-        "Replacement will be shipped within 2-3 business days",
-        "Note: Size/color exchanges are not available"
-      ]
-    }
   },
   {
     icon: CreditCard,
