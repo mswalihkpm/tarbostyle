@@ -20,6 +20,7 @@ export type Database = {
           address_line2: string | null
           city: string
           created_at: string
+          district: string | null
           id: string
           is_default: boolean | null
           name: string
@@ -33,6 +34,7 @@ export type Database = {
           address_line2?: string | null
           city: string
           created_at?: string
+          district?: string | null
           id?: string
           is_default?: boolean | null
           name: string
@@ -46,6 +48,7 @@ export type Database = {
           address_line2?: string | null
           city?: string
           created_at?: string
+          district?: string | null
           id?: string
           is_default?: boolean | null
           name?: string
@@ -97,6 +100,51 @@ export type Database = {
           sort_order?: number | null
           subtitle?: string | null
           title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      app_themes: {
+        Row: {
+          accent_color: string | null
+          banner_emoji: string | null
+          banner_text: string | null
+          bg_color: string | null
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          primary_color: string | null
+          primary_dark: string | null
+          updated_at: string
+        }
+        Insert: {
+          accent_color?: string | null
+          banner_emoji?: string | null
+          banner_text?: string | null
+          bg_color?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          primary_color?: string | null
+          primary_dark?: string | null
+          updated_at?: string
+        }
+        Update: {
+          accent_color?: string | null
+          banner_emoji?: string | null
+          banner_text?: string | null
+          bg_color?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          primary_color?: string | null
+          primary_dark?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -352,6 +400,7 @@ export type Database = {
           is_featured: boolean | null
           name: string
           price: number
+          product_number: number
           rating: number | null
           review_count: number | null
           sizes: string[] | null
@@ -371,6 +420,7 @@ export type Database = {
           is_featured?: boolean | null
           name: string
           price: number
+          product_number?: number
           rating?: number | null
           review_count?: number | null
           sizes?: string[] | null
@@ -390,6 +440,7 @@ export type Database = {
           is_featured?: boolean | null
           name?: string
           price?: number
+          product_number?: number
           rating?: number | null
           review_count?: number | null
           sizes?: string[] | null

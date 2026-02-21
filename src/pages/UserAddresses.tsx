@@ -7,6 +7,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import Header from "@/components/Header";
 
+const KERALA_DISTRICTS = [
+  "Thiruvananthapuram", "Kollam", "Pathanamthitta", "Alappuzha", "Kottayam",
+  "Idukki", "Ernakulam", "Thrissur", "Palakkad", "Malappuram",
+  "Kozhikode", "Wayanad", "Kannur", "Kasaragod"
+];
+
 interface Address {
   id: string;
   name: string;
@@ -14,12 +20,13 @@ interface Address {
   address_line1: string;
   address_line2: string | null;
   city: string;
+  district: string | null;
   state: string;
   pincode: string;
   is_default: boolean;
 }
 
-const emptyForm = { name: "", phone: "", address_line1: "", address_line2: "", city: "", state: "Kerala", pincode: "" };
+const emptyForm = { name: "", phone: "", address_line1: "", address_line2: "", city: "", district: "", state: "Kerala", pincode: "" };
 
 const UserAddresses = () => {
   const navigate = useNavigate();
@@ -41,12 +48,12 @@ const UserAddresses = () => {
       .select("*")
       .eq("user_id", user!.id)
       .order("is_default", { ascending: false });
-    if (data) setAddresses(data);
+    if (data) setAddresses(data as Address[]);
     setLoading(false);
   };
 
   const handleSave = async () => {
-    if (!form.name || !form.phone || !form.address_line1 || !form.city || !form.pincode) {
+    if (!form.name || !form.phone || !form.address_line1 || !form.city || !form.district || !form.pincode) {
       toast.error("Please fill all required fields");
       return;
     }
@@ -58,10 +65,11 @@ const UserAddresses = () => {
       address_line1: form.address_line1,
       address_line2: form.address_line2 || null,
       city: form.city,
-      state: form.state,
+      district: form.district,
+      state: "Kerala",
       pincode: form.pincode,
       is_default: addresses.length === 0,
-    });
+    } as any);
     if (error) {
       toast.error("Failed to save address");
     } else {
@@ -85,19 +93,6 @@ const UserAddresses = () => {
     fetchAddresses();
   };
 
-  const field = (label: string, key: keyof typeof form, type = "text", placeholder = "") => (
-    <div>
-      <label className="text-xs text-muted-foreground mb-1 block">{label}</label>
-      <input
-        type={type}
-        value={form[key]}
-        onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
-        placeholder={placeholder}
-        className="w-full px-3 py-2 bg-secondary rounded-lg outline-none focus:ring-2 focus:ring-primary text-sm"
-      />
-    </div>
-  );
-
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -118,7 +113,6 @@ const UserAddresses = () => {
           </button>
         </div>
 
-        {/* Add Form */}
         {showForm && (
           <motion.div
             initial={{ opacity: 0, y: -10 }}
@@ -126,13 +120,49 @@ const UserAddresses = () => {
             className="bg-card rounded-xl border border-border p-4 mb-4 space-y-3"
           >
             <h3 className="font-semibold">New Address</h3>
-            {field("Full Name *", "name", "text", "Your name")}
-            {field("Phone *", "phone", "tel", "10-digit mobile number")}
-            {field("Address Line 1 *", "address_line1", "text", "House/Flat, Building, Street")}
-            {field("Address Line 2", "address_line2", "text", "Area, Landmark (optional)")}
-            {field("City *", "city", "text", "City")}
-            {field("State", "state", "text", "State")}
-            {field("Pincode *", "pincode", "text", "6-digit pincode")}
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Full Name *</label>
+              <input type="text" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Your name"
+                className="w-full px-3 py-2 bg-secondary rounded-lg outline-none focus:ring-2 focus:ring-primary text-sm" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Phone *</label>
+              <input type="tel" value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="10-digit mobile number"
+                className="w-full px-3 py-2 bg-secondary rounded-lg outline-none focus:ring-2 focus:ring-primary text-sm" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Address Line 1 *</label>
+              <input type="text" value={form.address_line1} onChange={e => setForm(f => ({ ...f, address_line1: e.target.value }))} placeholder="House/Flat, Building, Street"
+                className="w-full px-3 py-2 bg-secondary rounded-lg outline-none focus:ring-2 focus:ring-primary text-sm" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Address Line 2</label>
+              <input type="text" value={form.address_line2} onChange={e => setForm(f => ({ ...f, address_line2: e.target.value }))} placeholder="Area, Landmark (optional)"
+                className="w-full px-3 py-2 bg-secondary rounded-lg outline-none focus:ring-2 focus:ring-primary text-sm" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">City *</label>
+              <input type="text" value={form.city} onChange={e => setForm(f => ({ ...f, city: e.target.value }))} placeholder="City"
+                className="w-full px-3 py-2 bg-secondary rounded-lg outline-none focus:ring-2 focus:ring-primary text-sm" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">District *</label>
+              <select value={form.district} onChange={e => setForm(f => ({ ...f, district: e.target.value }))}
+                className="w-full px-3 py-2 bg-secondary rounded-lg outline-none focus:ring-2 focus:ring-primary text-sm">
+                <option value="">Select District</option>
+                {KERALA_DISTRICTS.map(d => <option key={d} value={d}>{d}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">State</label>
+              <input type="text" value="Kerala" disabled
+                className="w-full px-3 py-2 bg-secondary/50 rounded-lg text-sm text-muted-foreground cursor-not-allowed" />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground mb-1 block">Pincode *</label>
+              <input type="text" value={form.pincode} onChange={e => setForm(f => ({ ...f, pincode: e.target.value }))} placeholder="6-digit pincode"
+                className="w-full px-3 py-2 bg-secondary rounded-lg outline-none focus:ring-2 focus:ring-primary text-sm" />
+            </div>
             <div className="flex gap-2 pt-2">
               <button onClick={handleSave} disabled={saving} className="flex-1 py-2 tarbo-gradient text-primary-foreground rounded-lg font-medium text-sm disabled:opacity-70">
                 {saving ? "Saving..." : "Save Address"}
@@ -168,7 +198,7 @@ const UserAddresses = () => {
                 )}
                 <p className="font-semibold">{addr.name}</p>
                 <p className="text-sm text-muted-foreground">{addr.address_line1}{addr.address_line2 ? `, ${addr.address_line2}` : ""}</p>
-                <p className="text-sm text-muted-foreground">{addr.city}, {addr.state} - {addr.pincode}</p>
+                <p className="text-sm text-muted-foreground">{addr.city}{addr.district ? `, ${addr.district}` : ""}, {addr.state} - {addr.pincode}</p>
                 <p className="text-sm text-muted-foreground">📞 {addr.phone}</p>
                 <div className="flex gap-2 mt-3">
                   {!addr.is_default && (
