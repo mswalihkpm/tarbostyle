@@ -362,7 +362,7 @@ const ProductDetails = () => {
             </div>
 
             {/* Features */}
-            <div className="grid grid-cols-3 gap-4 pt-4 border-t border-border">
+            <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border">
               <div className="text-center">
                 <Truck className="h-6 w-6 mx-auto mb-2 text-primary" />
                 <p className="text-xs text-muted-foreground">Free Delivery</p>
@@ -370,10 +370,6 @@ const ProductDetails = () => {
               <div className="text-center">
                 <Shield className="h-6 w-6 mx-auto mb-2 text-primary" />
                 <p className="text-xs text-muted-foreground">Secure Payment</p>
-              </div>
-              <div className="text-center">
-                <RotateCcw className="h-6 w-6 mx-auto mb-2 text-primary" />
-                <p className="text-xs text-muted-foreground">Easy Exchange</p>
               </div>
             </div>
 

@@ -141,12 +141,23 @@ const Cart = () => {
 
       // Build WhatsApp message with order details
       const selectedAddress = addresses.find(a => a.id === selectedAddressId);
+
+      // Fetch product numbers for each item
+      const productIds = cartItems.map(i => i.product_id);
+      const { data: productData } = await supabase
+        .from("products")
+        .select("id, product_number")
+        .in("id", productIds);
+      const pnMap: Record<string, number | null> = {};
+      productData?.forEach(p => { pnMap[p.id] = (p as any).product_number; });
+
       const itemLines = cartItems
         .map((item) => {
           const discountedPrice = Math.round(
             item.product.price - (item.product.price * (item.product.discount_percent || 0)) / 100
           );
-          let line = `• ${item.product.name} x${item.quantity} = ₹${discountedPrice * item.quantity}`;
+          const pn = pnMap[item.product_id];
+          let line = `• ${pn ? `#${pn} ` : ""}${item.product.name} x${item.quantity} = ₹${discountedPrice * item.quantity}`;
           if (item.size) line += ` (Size: ${item.size})`;
           if (item.color) line += ` (Color: ${item.color})`;
           return line;
@@ -154,12 +165,12 @@ const Cart = () => {
         .join("\n");
 
       const addressText = selectedAddress
-        ? `${selectedAddress.name}, ${selectedAddress.address_line1}${selectedAddress.address_line2 ? ", " + selectedAddress.address_line2 : ""}, ${selectedAddress.city}, ${selectedAddress.state} - ${selectedAddress.pincode}\nPhone: ${selectedAddress.phone}`
+        ? `${selectedAddress.name}, ${selectedAddress.address_line1}${selectedAddress.address_line2 ? ", " + selectedAddress.address_line2 : ""}, ${selectedAddress.city}, ${(selectedAddress as any).district ? (selectedAddress as any).district + ", " : ""}${selectedAddress.state} - ${selectedAddress.pincode}\nPhone: ${selectedAddress.phone}`
         : "Address not selected";
 
       const message =
         `Hi\nI am your new customer.\n\n` +
-        `🛒 *ORDER REQUEST*\n` +
+        `*ORDER REQUEST*\n` +
         `Order ID: ${order.id.slice(0, 8).toUpperCase()}\n\n` +
         `*Items:*\n${itemLines}\n\n` +
         `Subtotal: ₹${Math.round(cartTotal)}\n` +
