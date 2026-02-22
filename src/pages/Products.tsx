@@ -43,6 +43,7 @@ const Products = () => {
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 10000]);
   const [sortBy, setSortBy] = useState(searchParams.get("sort") || "newest");
+  const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
 
   const { toggleWishlist, isInWishlist } = useWishlist();
 
@@ -52,13 +53,17 @@ const Products = () => {
   useEffect(() => {
     fetchCategories();
     fetchProducts();
-  }, [selectedCategory, selectedBrand, selectedSizes, selectedColors, priceRange, sortBy]);
+  }, [selectedCategory, selectedBrand, selectedSizes, selectedColors, priceRange, sortBy, searchQuery]);
 
   // Update selectedCategory when URL changes
   useEffect(() => {
     const cat = searchParams.get("category");
+    const search = searchParams.get("search");
     if (cat !== null && cat !== selectedCategory) {
       setSelectedCategory(cat);
+    }
+    if (search !== null && search !== searchQuery) {
+      setSearchQuery(search);
     }
   }, [searchParams]);
 
@@ -106,6 +111,10 @@ const Products = () => {
 
     if (selectedBrand) {
       query = query.ilike("brand", `%${selectedBrand}%`);
+    }
+
+    if (searchQuery) {
+      query = query.or(`name.ilike.%${searchQuery}%,brand.ilike.%${searchQuery}%`);
     }
 
     query = query.gte("price", priceRange[0]).lte("price", priceRange[1]);

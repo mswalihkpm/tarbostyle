@@ -1,12 +1,11 @@
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
 
 interface ShopItem {
   id: string;
   name: string;
   image: string;
-  category: string;
+  slug: string;
 }
 
 const shopItems: ShopItem[] = [
@@ -14,52 +13,51 @@ const shopItems: ShopItem[] = [
     id: "tshirts",
     name: "T-Shirts",
     image: "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=200&q=80",
-    category: "mens",
+    slug: "t-shirts",
   },
   {
     id: "shirts",
     name: "Shirts",
     image: "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=200&q=80",
-    category: "mens",
+    slug: "shirts",
   },
   {
     id: "watches",
     name: "Watches",
     image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=200&q=80",
-    category: "accessories",
+    slug: "watches",
   },
   {
     id: "sports-shoes",
     name: "Sports Shoes",
     image: "https://images.unsplash.com/photo-1460353581641-37baddab0fa2?w=200&q=80",
-    category: "footwear",
+    slug: "sports-shoes",
   },
   {
     id: "jeans",
     name: "Jeans",
     image: "https://images.unsplash.com/photo-1604176354204-9268737828e4?w=200&q=80",
-    category: "mens",
+    slug: "jeans",
   },
   {
     id: "sunglasses",
     name: "Sunglasses",
     image: "https://images.unsplash.com/photo-1511499767150-a48a237f0083?w=200&q=80",
-    category: "accessories",
+    slug: "sunglasses",
   },
   {
     id: "wallets",
     name: "Wallets",
     image: "https://images.unsplash.com/photo-1627123424574-724758594e93?w=200&q=80",
-    category: "accessories",
+    slug: "wallets",
   },
 ];
 
 const ShopBySection = () => {
   const navigate = useNavigate();
 
-  const handleItemClick = (itemName: string, category: string) => {
-    navigate(`/products?category=${category}`);
-    toast.success(`Browsing ${itemName}`);
+  const handleItemClick = (item: ShopItem) => {
+    navigate(`/products?category=${item.slug}`);
   };
 
   return (
@@ -74,7 +72,7 @@ const ShopBySection = () => {
           {shopItems.map((item, index) => (
             <motion.button
               key={item.id}
-              onClick={() => handleItemClick(item.name, item.category)}
+              onClick={() => handleItemClick(item)}
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: index * 0.05 }}
@@ -100,7 +98,7 @@ const ShopBySection = () => {
             {shopItems.map((item, index) => (
               <motion.button
                 key={item.id}
-                onClick={() => handleItemClick(item.name, item.category)}
+                onClick={() => handleItemClick(item)}
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: index * 0.05 }}
