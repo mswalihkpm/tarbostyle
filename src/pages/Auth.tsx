@@ -72,7 +72,14 @@ const Auth = () => {
           }
         } else {
           toast.success("Welcome back!");
-          navigate("/");
+          // Check if admin user "naeem"
+          const { data: roleData } = await (await import("@/integrations/supabase/client")).supabase
+            .from("user_roles").select("role").eq("role", "admin").maybeSingle();
+          if (roleData) {
+            navigate("/admin");
+          } else {
+            navigate("/");
+          }
         }
       } else {
         const { error } = await signUp(email, password, fullName);
