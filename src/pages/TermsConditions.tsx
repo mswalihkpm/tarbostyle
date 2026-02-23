@@ -31,7 +31,7 @@ const TermsConditions = () => {
           </section>
           <section>
             <h2 className="text-lg font-semibold text-foreground mb-2">4. Delivery</h2>
-            <p>We deliver within Kerala. Delivery times are estimated at 3-7 business days. Free delivery is available on orders above ₹499.</p>
+            <p>We deliver within Kerala. Delivery times are estimated at 1-7 business days. Free delivery is available on all orders.</p>
           </section>
           <section>
             <h2 className="text-lg font-semibold text-foreground mb-2">5. No Exchange or Return</h2>

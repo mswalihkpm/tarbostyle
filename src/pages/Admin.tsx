@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { 
   Shield, Package, FolderTree, ShoppingBag, Megaphone, Palette,
-  Plus, Edit, Trash2, Save, X, ArrowLeft, Image as ImageIcon, Loader2, Search, Lock, Eye, EyeOff
+  Plus, Edit, Trash2, Save, X, ArrowLeft, Image as ImageIcon, Loader2, Search, Lock, Eye, EyeOff,
+  Settings, LogOut, ArrowRightLeft
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -93,7 +94,8 @@ const Admin = () => {
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [showAddAd, setShowAddAd] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
-
+  const [showSettingsMenu, setShowSettingsMenu] = useState(false);
+  const settingsRef = useRef<HTMLDivElement>(null);
   const [productSearch, setProductSearch] = useState("");
 
   const [newPassword, setNewPassword] = useState("");
@@ -112,6 +114,17 @@ const Admin = () => {
     title: "", subtitle: "", cta_text: "Shop Now", cta_link: "/products",
     image_url: "", gradient_from: "#059669", gradient_to: "#10b981", sort_order: 0,
   });
+
+  // Close settings menu on outside click
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
+        setShowSettingsMenu(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   useEffect(() => {
     const checkAdminRole = async () => {
@@ -365,15 +378,52 @@ const Admin = () => {
     <div className="min-h-screen bg-background">
       <Header />
       <main className="container mx-auto px-2 sm:px-4 py-4 sm:py-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 gap-3">
+        <div className="flex items-center justify-between mb-4 sm:mb-6">
           <h1 className="text-xl sm:text-2xl md:text-3xl font-display font-bold text-foreground flex items-center gap-2 sm:gap-3">
             <Shield className="h-6 w-6 sm:h-8 sm:w-8 text-primary" />Admin Dashboard
           </h1>
-          <div className="flex gap-2 flex-wrap">
-            <button onClick={() => setShowChangePassword(true)} className="text-xs sm:text-sm px-3 py-1.5 bg-secondary rounded-lg hover:bg-secondary/80 flex items-center gap-1">
-              <Lock className="h-3 w-3 sm:h-4 sm:w-4" />Change Password
+          <div className="flex items-center gap-2">
+            {/* Shift to customer view */}
+            <button
+              onClick={() => {
+                localStorage.setItem("admin_shift", "true");
+                navigate("/");
+              }}
+              title="Switch to Customer View"
+              className="p-2 rounded-lg bg-secondary hover:bg-secondary/80 transition-colors"
+            >
+              <ArrowRightLeft className="h-4 w-4" />
             </button>
-            <button onClick={handleSignOut} className="text-xs sm:text-sm text-muted-foreground hover:text-foreground px-3 py-1.5">Sign Out</button>
+            {/* Settings dropdown */}
+            <div className="relative" ref={settingsRef}>
+              <button
+                onClick={() => setShowSettingsMenu(!showSettingsMenu)}
+                className="p-2 rounded-lg bg-secondary hover:bg-secondary/80 transition-colors"
+              >
+                <Settings className="h-4 w-4" />
+              </button>
+              {showSettingsMenu && (
+                <div className="absolute right-0 top-full mt-1 w-52 bg-card border border-border rounded-xl shadow-lg z-50 py-1 overflow-hidden">
+                  <button onClick={() => { setShowChangePassword(true); setShowSettingsMenu(false); }}
+                    className="w-full text-left px-4 py-2.5 text-sm hover:bg-secondary flex items-center gap-2">
+                    <Lock className="h-4 w-4" />Change Password
+                  </button>
+                  <button onClick={() => { setActiveTab("themes"); setShowSettingsMenu(false); }}
+                    className="w-full text-left px-4 py-2.5 text-sm hover:bg-secondary flex items-center gap-2">
+                    <Palette className="h-4 w-4" />Themes
+                  </button>
+                  <button onClick={() => { setActiveTab("categories"); setShowSettingsMenu(false); }}
+                    className="w-full text-left px-4 py-2.5 text-sm hover:bg-secondary flex items-center gap-2">
+                    <FolderTree className="h-4 w-4" />Add Category
+                  </button>
+                  <div className="border-t border-border my-1" />
+                  <button onClick={handleSignOut}
+                    className="w-full text-left px-4 py-2.5 text-sm hover:bg-secondary flex items-center gap-2 text-destructive">
+                    <LogOut className="h-4 w-4" />Sign Out
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Search, ShoppingCart, User, Heart, Menu, X, LogOut, Settings } from "lucide-react";
+import { Search, ShoppingCart, User, Heart, Menu, X, LogOut, Settings, Shield } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -15,7 +15,11 @@ const Header = () => {
   const { user, signOut } = useAuth();
   const { cartCount } = useCart();
   const { wishlistCount } = useWishlist();
+  const [isAdminShift, setIsAdminShift] = useState(false);
 
+  useEffect(() => {
+    setIsAdminShift(localStorage.getItem("admin_shift") === "true");
+  }, []);
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQuery.trim()) {
@@ -87,9 +91,17 @@ const Header = () => {
             <Link to="/settings" className="p-2 rounded-lg hover:bg-secondary transition-colors" title="Settings">
               <Settings className="h-5 w-5" />
             </Link>
+            {isAdminShift && (
+              <button
+                onClick={() => { localStorage.removeItem("admin_shift"); navigate("/admin"); }}
+                className="p-2 rounded-lg bg-primary/10 hover:bg-primary/20 transition-colors"
+                title="Back to Admin"
+              >
+                <Shield className="h-5 w-5 text-primary" />
+              </button>
+            )}
           </div>
         </div>
-
         {/* Mobile Header */}
         <div className="md:hidden">
           <div className="flex items-center justify-between h-14 px-2">
@@ -124,9 +136,17 @@ const Header = () => {
               <input type="text" placeholder="Search products..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="w-full h-10 pl-10 pr-4 rounded-lg bg-secondary border-none outline-none focus:ring-2 focus:ring-primary text-sm text-foreground placeholder:text-muted-foreground transition-all" />
             </div>
           </form>
-        </div>
-      </div>
-
+              {isAdminShift && (
+                <button
+                  onClick={() => { localStorage.removeItem("admin_shift"); navigate("/admin"); }}
+                  className="p-2 rounded-lg bg-primary/10 hover:bg-primary/20 transition-colors"
+                  title="Back to Admin"
+                >
+                  <Shield className="h-4 w-4 text-primary" />
+                </button>
+              )}
+            </div>
+          </div>
       <AnimatePresence>
         {isMenuOpen && (
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="md:hidden bg-card border-t border-border overflow-hidden">
