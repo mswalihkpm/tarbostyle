@@ -262,7 +262,7 @@ const Checkout = () => {
                 <Truck className="h-5 w-5 text-primary" />
                 <span className="font-medium">Estimated Delivery</span>
               </div>
-              <p className="text-2xl font-bold text-primary">3-5 Business Days</p>
+              <p className="text-2xl font-bold text-primary">1-7 Business Days</p>
             </div>
 
             <div className="flex gap-3">
@@ -683,7 +683,7 @@ const Checkout = () => {
 
               <div className="p-3 bg-secondary/50 rounded-lg text-center text-sm text-muted-foreground">
                 <Truck className="h-4 w-4 inline-block mr-1" />
-                Free delivery on orders above ₹499
+                Free delivery on all orders!
               </div>
             </div>
           </div>

@@ -6,15 +6,15 @@ const features = [
   {
     icon: Truck,
     title: "Free Delivery",
-    description: "On orders above ₹499",
+    description: "On all orders",
     hasModal: true,
     modalContent: {
       title: "Free Home Delivery",
       subtitle: "Across All of Kerala! 🌴",
       details: [
-        "Free delivery on all orders above ₹499",
+        "Free delivery on all orders",
         "Delivery available to all districts in Kerala",
-        "Expected delivery: 3-5 business days",
+        "Expected delivery: 1-7 business days",
         "Track your order in real-time",
         "Safe and secure packaging"
       ]

@@ -46,8 +46,8 @@ const Cart = () => {
     city: "", state: "", pincode: "",
   });
 
-  const deliveryFee = cartTotal >= 499 ? 0 : 49;
-  const finalTotal = cartTotal + deliveryFee;
+  const deliveryFee = 0;
+  const finalTotal = cartTotal;
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -343,12 +343,10 @@ const Cart = () => {
                     </span>
                   </div>
 
-                  {deliveryFee > 0 && (
-                    <p className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Truck className="h-3 w-3" />
-                      Add ₹{Math.round(499 - cartTotal)} more for free delivery
-                    </p>
-                  )}
+                  <p className="text-xs text-primary flex items-center gap-1">
+                    <Truck className="h-3 w-3" />
+                    Free delivery on all orders!
+                  </p>
 
                   <div className="pt-3 border-t border-border flex justify-between text-base font-semibold">
                     <span>Total</span>
