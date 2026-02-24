@@ -42,37 +42,31 @@ const Auth = () => {
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    setLoading(true);
-    try {
-      const { error } = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
-      });
-      if (error) {
-        toast.error("Google sign in failed: " + error.message);
-        setLoading(false);
-      }
-    } catch {
-      toast.error("Something went wrong");
-      setLoading(false);
-    }
-  };
+const handleGoogleSignIn = async () => {
+  setLoading(true);
+  try {
+    const provider = new GoogleAuthProvider();
+    await signInWithPopup(auth, provider);
+    navigate("/");
+  } catch (error: any) {
+    toast.error("Google sign in failed");
+  } finally {
+    setLoading(false);
+  }
+};
 
-  const handleAppleSignIn = async () => {
-    setLoading(true);
-    try {
-      const { error } = await lovable.auth.signInWithOAuth("apple", {
-        redirect_uri: window.location.origin,
-      });
-      if (error) {
-        toast.error("Apple sign in failed: " + error.message);
-        setLoading(false);
-      }
-    } catch {
-      toast.error("Something went wrong");
-      setLoading(false);
-    }
-  };
+ const handleAppleSignIn = async () => {
+  setLoading(true);
+  try {
+    const provider = new OAuthProvider("apple.com");
+    await signInWithPopup(auth, provider);
+    navigate("/");
+  } catch (error: any) {
+    toast.error("Apple sign in failed");
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleSendOtp = async () => {
     const cleaned = phoneNumber.replace(/\s/g, "");
