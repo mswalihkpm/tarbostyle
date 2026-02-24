@@ -43,11 +43,11 @@ const Auth = () => {
   const handleOAuthSignIn = async (provider: "google" | "apple") => {
     setLoading(true);
     try {
+      const redirectTo = import.meta.env.VITE_AUTH_REDIRECT_TO;
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
-        options: {
-          redirectTo: `${window.location.origin}/`,
-        },
+        ...(redirectTo ? { options: { redirectTo } } : {}),
       });
 
       if (error) {
