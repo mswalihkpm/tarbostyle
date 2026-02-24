@@ -1,27 +1,27 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Mail, Lock, Eye, EyeOff, ArrowLeft, Loader2 } from "lucide-react";
-import { z } from "zod";
+import { Phone, ArrowLeft, Loader2, Lock, KeyRound } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { lovable } from "@/integrations/lovable/index";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import tarboLogo from "@/assets/tarbo-logo.png";
 
-const emailSchema = z.string().email("Please enter a valid email");
-const passwordSchema = z.string().min(6, "Password must be at least 6 characters");
-
 const Auth = () => {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [showAdminLogin, setShowAdminLogin] = useState(false);
   const [logoTapCount, setLogoTapCount] = useState(0);
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [showAdminCode, setShowAdminCode] = useState(false);
+  const [adminCode, setAdminCode] = useState("");
 
-  const { signIn, user } = useAuth();
+  // Phone OTP states
+  const [showPhoneLogin, setShowPhoneLogin] = useState(false);
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [otp, setOtp] = useState("");
+
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -30,39 +30,14 @@ const Auth = () => {
     }
   }, [user, navigate]);
 
-  const validateForm = () => {
-    const newErrors: typeof errors = {};
-    const emailResult = emailSchema.safeParse(email);
-    if (!emailResult.success) newErrors.email = emailResult.error.errors[0].message;
-    const passwordResult = passwordSchema.safeParse(password);
-    if (!passwordResult.success) newErrors.password = passwordResult.error.errors[0].message;
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleAdminLogin = async (e: React.FormEvent) => {
+  const handleAdminCodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateForm()) return;
-    setLoading(true);
-    try {
-      const { error } = await signIn(email, password);
-      if (error) {
-        toast.error("Invalid credentials");
-      } else {
-        toast.success("Welcome back!");
-        const { supabase } = await import("@/integrations/supabase/client");
-        const { data: roleData } = await supabase
-          .from("user_roles").select("role").eq("role", "admin").maybeSingle();
-        if (roleData) {
-          navigate("/admin");
-        } else {
-          navigate("/");
-        }
-      }
-    } catch {
-      toast.error("Something went wrong");
-    } finally {
-      setLoading(false);
+    if (adminCode === "741159") {
+      sessionStorage.setItem("admin_access", "true");
+      navigate("/admin");
+    } else {
+      toast.error("Invalid code");
+      setAdminCode("");
     }
   };
 
@@ -98,6 +73,58 @@ const Auth = () => {
     }
   };
 
+  const handleSendOtp = async () => {
+    const cleaned = phoneNumber.replace(/\s/g, "");
+    if (!cleaned || cleaned.length < 10) {
+      toast.error("Please enter a valid phone number");
+      return;
+    }
+    const fullPhone = cleaned.startsWith("+") ? cleaned : `+91${cleaned}`;
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOtp({ phone: fullPhone });
+      if (error) {
+        toast.error("Failed to send OTP: " + error.message);
+      } else {
+        setOtpSent(true);
+        toast.success("OTP sent to " + fullPhone);
+      }
+    } catch {
+      toast.error("Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (otp.length !== 6) {
+      toast.error("Please enter the 6-digit code");
+      return;
+    }
+    const cleaned = phoneNumber.replace(/\s/g, "");
+    const fullPhone = cleaned.startsWith("+") ? cleaned : `+91${cleaned}`;
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        phone: fullPhone,
+        token: otp,
+        type: "sms",
+      });
+      if (error) {
+        toast.error("Invalid OTP: " + error.message);
+      } else if (data.user) {
+        // Update profile phone
+        await supabase.from("profiles").update({ phone: fullPhone }).eq("user_id", data.user.id);
+        toast.success("Welcome!");
+        navigate("/");
+      }
+    } catch {
+      toast.error("Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <motion.div
@@ -123,7 +150,7 @@ const Auth = () => {
                 const newCount = logoTapCount + 1;
                 setLogoTapCount(newCount);
                 if (newCount >= 5) {
-                  setShowAdminLogin(true);
+                  setShowAdminCode(true);
                   setLogoTapCount(0);
                 }
               }}
@@ -132,7 +159,120 @@ const Auth = () => {
             <p className="text-muted-foreground text-sm mt-1">Sign in to continue shopping</p>
           </div>
 
-          {!showAdminLogin ? (
+          {showAdminCode ? (
+            <form onSubmit={handleAdminCodeSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-foreground mb-1.5">Admin Code</label>
+                <div className="relative">
+                  <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                  <input
+                    type="password"
+                    value={adminCode}
+                    onChange={(e) => setAdminCode(e.target.value)}
+                    placeholder="Enter admin code"
+                    className="w-full h-12 pl-10 pr-4 rounded-xl bg-secondary border-none outline-none focus:ring-2 focus:ring-primary text-foreground placeholder:text-muted-foreground transition-all"
+                    autoFocus
+                  />
+                </div>
+              </div>
+              <button
+                type="submit"
+                className="w-full h-12 tarbo-gradient text-primary-foreground rounded-xl font-semibold hover:opacity-90 transition-opacity"
+              >
+                Enter
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAdminCode(false)}
+                className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                ← Back
+              </button>
+            </form>
+          ) : showPhoneLogin ? (
+            <div className="space-y-4">
+              {!otpSent ? (
+                <>
+                  <div>
+                    <label className="block text-sm font-medium text-foreground mb-1.5">Phone Number</label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-medium">+91</span>
+                      <input
+                        type="tel"
+                        value={phoneNumber}
+                        onChange={(e) => setPhoneNumber(e.target.value.replace(/[^0-9]/g, ""))}
+                        placeholder="Enter phone number"
+                        maxLength={10}
+                        className="w-full h-12 pl-12 pr-4 rounded-xl bg-secondary border-none outline-none focus:ring-2 focus:ring-primary text-foreground placeholder:text-muted-foreground transition-all"
+                        autoFocus
+                      />
+                    </div>
+                  </div>
+                  <button
+                    onClick={handleSendOtp}
+                    disabled={loading || phoneNumber.length < 10}
+                    className="w-full h-12 tarbo-gradient text-primary-foreground rounded-xl font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
+                  >
+                    {loading ? <><Loader2 className="h-5 w-5 animate-spin" /> Sending OTP...</> : "Send OTP"}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-sm font-medium text-foreground mb-1.5">Verification Code</label>
+                    <p className="text-xs text-muted-foreground mb-3">Enter the 6-digit code sent to +91{phoneNumber}</p>
+                    <div className="flex gap-2 justify-center">
+                      {[0, 1, 2, 3, 4, 5].map(idx => (
+                        <input
+                          key={idx}
+                          type="text"
+                          maxLength={1}
+                          value={otp[idx] || ""}
+                          onChange={(e) => {
+                            const val = e.target.value.replace(/[^0-9]/g, "");
+                            const newOtp = otp.split("");
+                            newOtp[idx] = val;
+                            setOtp(newOtp.join("").slice(0, 6));
+                            if (val && idx < 5) {
+                              const next = e.target.nextElementSibling as HTMLInputElement;
+                              next?.focus();
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Backspace" && !otp[idx] && idx > 0) {
+                              const prev = (e.target as HTMLElement).previousElementSibling as HTMLInputElement;
+                              prev?.focus();
+                            }
+                          }}
+                          className="w-11 h-12 text-center text-lg font-semibold bg-secondary rounded-xl border border-border outline-none focus:ring-2 focus:ring-primary"
+                          autoFocus={idx === 0}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <button
+                    onClick={handleVerifyOtp}
+                    disabled={loading || otp.length !== 6}
+                    className="w-full h-12 tarbo-gradient text-primary-foreground rounded-xl font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
+                  >
+                    {loading ? <><Loader2 className="h-5 w-5 animate-spin" /> Verifying...</> : "Verify & Sign In"}
+                  </button>
+                  <button
+                    onClick={() => { setOtpSent(false); setOtp(""); }}
+                    className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Change phone number
+                  </button>
+                </>
+              )}
+              <button
+                onClick={() => { setShowPhoneLogin(false); setOtpSent(false); setOtp(""); setPhoneNumber(""); }}
+                className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors"
+              >
+                ← Back to social login
+              </button>
+            </div>
+          ) : (
             <div className="space-y-4">
               {/* Google Sign In */}
               <button
@@ -161,6 +301,23 @@ const Auth = () => {
                 Continue with Apple
               </button>
 
+              {/* Divider */}
+              <div className="flex items-center gap-3">
+                <div className="flex-1 h-px bg-border" />
+                <span className="text-xs text-muted-foreground">or</span>
+                <div className="flex-1 h-px bg-border" />
+              </div>
+
+              {/* Phone Login */}
+              <button
+                onClick={() => setShowPhoneLogin(true)}
+                disabled={loading}
+                className="w-full h-12 flex items-center justify-center gap-3 bg-card border border-border rounded-xl font-semibold hover:bg-secondary transition-colors disabled:opacity-50"
+              >
+                <Phone className="h-5 w-5" />
+                Continue with Phone
+              </button>
+
               {loading && (
                 <div className="flex items-center justify-center gap-2 text-muted-foreground text-sm">
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -168,66 +325,6 @@ const Auth = () => {
                 </div>
               )}
             </div>
-          ) : (
-            <form onSubmit={handleAdminLogin} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Email</label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Enter your email"
-                    className="w-full h-12 pl-10 pr-4 rounded-xl bg-secondary border-none outline-none focus:ring-2 focus:ring-primary text-foreground placeholder:text-muted-foreground transition-all"
-                  />
-                </div>
-                {errors.email && <p className="text-destructive text-sm mt-1">{errors.email}</p>}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Password</label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    className="w-full h-12 pl-10 pr-12 rounded-xl bg-secondary border-none outline-none focus:ring-2 focus:ring-primary text-foreground placeholder:text-muted-foreground transition-all"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                  </button>
-                </div>
-                {errors.password && <p className="text-destructive text-sm mt-1">{errors.password}</p>}
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full h-12 tarbo-gradient text-primary-foreground rounded-xl font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {loading ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                    Please wait...
-                  </span>
-                ) : "Sign In"}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowAdminLogin(false)}
-                className="w-full text-sm text-muted-foreground hover:text-foreground transition-colors"
-              >
-                ← Back to social login
-              </button>
-            </form>
           )}
         </div>
       </motion.div>
