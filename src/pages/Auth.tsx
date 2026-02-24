@@ -3,8 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Phone, ArrowLeft, Loader2, Lock, KeyRound } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { GoogleAuthProvider, OAuthProvider, signInWithPopup } from "firebase/auth";
-import { auth } from "@/firebase";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Link } from "react-router-dom";
@@ -42,31 +40,33 @@ const Auth = () => {
     }
   };
 
-const handleGoogleSignIn = async () => {
-  setLoading(true);
-  try {
-    const provider = new GoogleAuthProvider();
-    await signInWithPopup(auth, provider);
-    navigate("/");
-  } catch (error: any) {
-    toast.error("Google sign in failed");
-  } finally {
-    setLoading(false);
-  }
-};
+  const handleOAuthSignIn = async (provider: "google" | "apple") => {
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: `${window.location.origin}/`,
+        },
+      });
 
- const handleAppleSignIn = async () => {
-  setLoading(true);
-  try {
-    const provider = new OAuthProvider("apple.com");
-    await signInWithPopup(auth, provider);
-    navigate("/");
-  } catch (error: any) {
-    toast.error("Apple sign in failed");
-  } finally {
-    setLoading(false);
-  }
-};
+      if (error) {
+        throw error;
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unknown error";
+      toast.error(`${provider === "google" ? "Google" : "Apple"} sign in failed: ${message}`);
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    await handleOAuthSignIn("google");
+  };
+
+  const handleAppleSignIn = async () => {
+    await handleOAuthSignIn("apple");
+  };
 
   const handleSendOtp = async () => {
     const cleaned = phoneNumber.replace(/\s/g, "");
