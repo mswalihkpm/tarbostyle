@@ -77,6 +77,7 @@ const Admin = () => {
   const { user, loading: authLoading } = useAuth();
   const [isAdmin, setIsAdmin] = useState(false);
   const [checkingRole, setCheckingRole] = useState(true);
+  const [adminCodeInput, setAdminCodeInput] = useState("");
   const [activeTab, setActiveTab] = useState<"products" | "categories" | "orders" | "advertisements" | "themes">("products");
   
   const [products, setProducts] = useState<Product[]>([]);
@@ -127,16 +128,18 @@ const Admin = () => {
   }, []);
 
   useEffect(() => {
-    const checkAdminRole = async () => {
-      if (!user) { setCheckingRole(false); return; }
-      try {
-        const { data, error } = await supabase
-          .from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle();
-        if (error) { setIsAdmin(false); } else { setIsAdmin(!!data); if (data) fetchData(); }
-      } catch { setIsAdmin(false); } finally { setCheckingRole(false); }
+    const checkAdminAccess = () => {
+      const hasAccess = sessionStorage.getItem("admin_access") === "true";
+      if (hasAccess) {
+        setIsAdmin(true);
+        fetchData();
+      } else {
+        setIsAdmin(false);
+      }
+      setCheckingRole(false);
     };
-    if (!authLoading) checkAdminRole();
-  }, [user, authLoading]);
+    checkAdminAccess();
+  }, []);
 
   const fetchData = async () => {
     setLoading(true);
@@ -315,7 +318,8 @@ const Admin = () => {
   };
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut(); navigate("/");
+    sessionStorage.removeItem("admin_access");
+    navigate("/");
   };
 
   const filteredProducts = products.filter(p => {
@@ -332,30 +336,13 @@ const Admin = () => {
     ...categories.map(c => ({ label: `${c.parent_id ? "  └ " : ""}${c.name}`, value: `/products?category=${c.slug}` })),
   ];
 
-  if (authLoading || checkingRole) {
+  if (checkingRole) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
           <p className="text-muted-foreground">Checking permissions...</p>
         </div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-4">
-        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
-          className="w-full max-w-md bg-card rounded-2xl border border-border p-8 text-center">
-          <Shield className="h-12 w-12 text-primary mx-auto mb-4" />
-          <h1 className="text-2xl font-display font-bold mb-2">Admin Access Required</h1>
-          <p className="text-muted-foreground mb-6">Please log in with an admin account.</p>
-          <button onClick={() => navigate("/auth")} className="w-full py-3 tarbo-gradient text-primary-foreground rounded-lg font-semibold">Go to Login</button>
-          <button onClick={() => navigate("/")} className="mt-4 text-sm text-muted-foreground hover:text-foreground flex items-center gap-1 mx-auto">
-            <ArrowLeft className="h-4 w-4" />Back to Home
-          </button>
-        </motion.div>
       </div>
     );
   }
@@ -367,7 +354,7 @@ const Admin = () => {
           className="w-full max-w-md bg-card rounded-2xl border border-border p-8 text-center">
           <Shield className="h-12 w-12 text-destructive mx-auto mb-4" />
           <h1 className="text-2xl font-display font-bold mb-2">Access Denied</h1>
-          <p className="text-muted-foreground mb-6">Your account does not have admin privileges.</p>
+          <p className="text-muted-foreground mb-6">You need admin access to view this page.</p>
           <button onClick={() => navigate("/")} className="w-full py-3 tarbo-gradient text-primary-foreground rounded-lg font-semibold">Back to Home</button>
         </motion.div>
       </div>

@@ -493,6 +493,7 @@ export type Database = {
           created_at: string
           id: string
           is_verified: boolean | null
+          media_urls: string[] | null
           order_id: string | null
           product_id: string
           rating: number
@@ -504,6 +505,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_verified?: boolean | null
+          media_urls?: string[] | null
           order_id?: string | null
           product_id: string
           rating: number
@@ -515,6 +517,7 @@ export type Database = {
           created_at?: string
           id?: string
           is_verified?: boolean | null
+          media_urls?: string[] | null
           order_id?: string | null
           product_id?: string
           rating?: number
