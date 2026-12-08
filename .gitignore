@@ -29,3 +29,4 @@ next-env.d.ts
 
 # raw source frames (converted to public/sequence/*.webp)
 ezgif-frame-*.jpg
+.votex-local-demo.json

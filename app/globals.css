@@ -4,39 +4,33 @@
 
 @layer base {
   html {
-    background-color: #EBEAE6;
-    color: #141414;
+    background-color: #ffffff;
+    color: #0a0a0a;
     font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
-    scroll-behavior: auto;
+    scroll-behavior: smooth;
   }
 
   body {
-    background-color: #EBEAE6;
-    color: #141414;
+    background-color: #ffffff;
+    color: #0a0a0a;
     overflow-x: hidden;
   }
 }
 
-/* Custom minimal 6px editorial scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #EBEAE6;
+  background: #f5f5f5;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #141414;
+  background: #0a0a0a;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #2b2b2b;
-}
-
-/* Firefox scrollbar */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #141414 #EBEAE6;
+  scrollbar-color: #0a0a0a #f5f5f5;
 }
